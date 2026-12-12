@@ -71,7 +71,7 @@ try {
   await command('Runtime.enable');
   await command('Page.enable');
   await command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false});
-  await command('Page.navigate', {url: `${base}/?poet=hafez&theme=light`});
+  await command('Page.navigate', {url: `${base}/?poet=hafez&lang=fa&theme=light`});
   await until("Boolean(document.querySelector('#cloud-picture .cloud-loader-runner'))");
   assert.equal(await evaluate("document.getElementById('cloud-picture').getAttribute('aria-busy')"), 'true');
   assert.equal(await evaluate("document.getElementById('cloud-picture').textContent.trim()"), '');
@@ -149,7 +149,7 @@ try {
       const matrix = node.getCTM(), style = getComputedStyle(node);
       context.setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
       context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      context.direction = 'rtl'; context.textAlign = 'start';
+      context.direction = style.direction; context.textAlign = 'start';
       context.fillText(node.firstChild.textContent, 0, 0);
       const box = node.getBoundingClientRect();
       const x = Math.max(0, Math.floor(box.left - bounds.left));
@@ -219,6 +219,7 @@ try {
   await writeFile(screenshot, Buffer.from(image.data, 'base64'));
   await evaluate("document.getElementById('letters-tab').click()");
   await until("document.getElementById('graph').contentDocument?.querySelector('svg') && !document.getElementById('letters-panel').hidden");
+  assert.equal(await evaluate("document.getElementById('cloud-language').hidden"), true);
   assert.equal(await evaluate("document.getElementById('chart-title').textContent"), 'Letter precedence');
   assert.equal(await evaluate("document.getElementById('letter-info').hidden"), false);
   assert.equal(await evaluate("document.getElementById('word-data-open').hidden"), true);
@@ -268,11 +269,70 @@ try {
     assert.deepEqual({...fit, count: undefined}, {controlsAligned: true, verticalOverflow: false, horizontalOverflow: false, chartOutside: false, wordsOutside: false, square: true, count: undefined}, JSON.stringify({width, height, ...fit}));
     assert.ok(fit.count > 10, JSON.stringify({width, height, ...fit}));
   }
+  await command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false});
+  await evaluate("document.querySelector('#cloud-language [data-language=en]').click()");
+  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
+  assert.equal(await evaluate("document.querySelector('#cloud-language [data-language=en]').getAttribute('aria-pressed')"), 'true');
+  assert.equal(await evaluate("new URLSearchParams(location.search).get('lang')"), 'en');
+  const firstEnglish = await command('Page.captureScreenshot', {format: 'png'});
+  await writeFile(join(tmpdir(), 'ganjoor-word-cloud-english-preview.png'), Buffer.from(firstEnglish.data, 'base64'));
+  const translations = JSON.parse(await readFile(join(site, 'assets/word-translations.en.json'), 'utf8'));
+  const catalog = JSON.parse(await readFile(join(site, 'data/catalog.json'), 'utf8'));
+  for (const {poet_slug: slug} of catalog.scopes) {
+    const selected = slug || 'all';
+    await evaluate(`document.getElementById('poet').value = ${JSON.stringify(selected)}; document.getElementById('poet').dispatchEvent(new Event('change'));`);
+    await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
+    const words = JSON.parse(await readFile(join(site, 'data', `${selected}-words.json`), 'utf8')).top_words.slice(0, 180);
+    const counts = new Map(words);
+    const displayed = await evaluate("[...document.querySelectorAll('#cloud-picture text')].map(node => ({source: node.dataset.sourceWord, label: node.firstChild.textContent, count: Number(node.dataset.count), direction: node.getAttribute('direction'), language: node.getAttribute('lang'), title: node.querySelector('title').textContent}))");
+    assert.ok(displayed.length >= 60, JSON.stringify({selected, count: displayed.length}));
+    for (const word of displayed) {
+      assert.equal(word.count, counts.get(word.source));
+      assert.equal(word.label, translations[word.source].split(' / ')[0]);
+      assert.equal(word.language, 'en'); assert.equal(word.direction, 'ltr');
+      assert.equal(word.title, `${translations[word.source]} (${word.source}): ${word.count.toLocaleString('en')}`);
+    }
+    assert.ok(displayed.some(word => word.source === words[0][0]), `The most frequent word must remain visible for ${selected}`);
+  }
+  painting = await evaluate(paintChecks);
+  assert.equal(painting.intersections, 0, 'English labels must not overlap');
+  const englishDesktop = await command('Page.captureScreenshot', {format: 'png'});
+  await writeFile(join(tmpdir(), 'ganjoor-word-cloud-english-desktop.png'), Buffer.from(englishDesktop.data, 'base64'));
+  await evaluate("document.getElementById('word-data-open').click()");
+  assert.equal(await evaluate("document.getElementById('translation-note').hidden"), false);
+  assert.equal(await evaluate("document.querySelectorAll('#word-counts .word-original[lang=fa]').length"), 100);
+  await evaluate("document.getElementById('word-data-close').click()");
+  for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
+    await command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: width < 600});
+    await sleep(400);
+    await until("!document.querySelector('.cloud-rendering') && document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false'");
+    const fit = await evaluate(viewportChecks);
+    assert.deepEqual({...fit, count: undefined}, {controlsAligned: true, verticalOverflow: false, horizontalOverflow: false, chartOutside: false, wordsOutside: false, square: true, count: undefined}, JSON.stringify({width, height, ...fit}));
+    painting = await evaluate(paintChecks);
+    assert.equal(painting.intersections, 0, 'English labels must not overlap on smaller screens');
+    if (width === 390) {
+      const englishMobile = await command('Page.captureScreenshot', {format: 'png'});
+      await writeFile(join(tmpdir(), 'ganjoor-word-cloud-english-mobile.png'), Buffer.from(englishMobile.data, 'base64'));
+    }
+  }
+  await evaluate("document.querySelector('#cloud-language [data-language=fa]').click()");
+  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'fa'");
+  assert.equal(await evaluate("document.querySelectorAll('#word-counts .word-original').length"), 0);
+  assert.equal(await evaluate("document.getElementById('translation-note').hidden"), true);
+  assert.equal(await evaluate("new URLSearchParams(location.search).get('lang')"), 'fa');
+  await command('Page.navigate', {url: `${base}/?poet=hafez&lang=en&theme=light`});
+  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
+  assert.equal(await evaluate("document.querySelector('#cloud-language [data-language=en]').getAttribute('aria-pressed')"), 'true');
+  await command('Page.navigate', {url: `${base}/`});
+  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
+  assert.equal(await evaluate("document.getElementById('poet').value"), 'all');
+  assert.equal(await evaluate("document.getElementById('words-tab').getAttribute('aria-selected')"), 'true');
+  assert.equal(await evaluate("document.querySelector('#cloud-language [data-language=en]').getAttribute('aria-pressed')"), 'true');
   await command('Page.navigate', {url: `${base}/?analysis=letters&poet=khayyam&theme=light`});
   await until("document.getElementById('graph').contentDocument?.querySelector('svg') && document.getElementById('letters-tab').getAttribute('aria-selected') === 'true'");
   assert.equal(await evaluate("document.getElementById('chart-title').textContent"), 'Letter precedence');
   assert.deepEqual(errors, [], 'No browser runtime errors');
-  console.log(`Browser checks passed: blog favicon and credits, desktop/mobile layout, Persian fonts, counts, poet switching, themes, and letter views. Screenshot: ${screenshot}`);
+  console.log(`Browser checks passed: All/Word cloud/EN defaults, FA/EN switching and translations across all poet selections, bilingual counts, desktop/mobile packing, blog favicon and credits, themes, and letter precedence. Screenshot: ${screenshot}`);
 } finally {
   releaseWordResponse();
   socket?.close();

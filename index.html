@@ -41,6 +41,9 @@
     .chart-heading { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
     #chart-title { margin: 0; font-size: 20px; line-height: 1.35; }
     .chart-controls { display: flex; align-items: center; gap: 12px; }
+    .language-toggle { display: flex; align-items: center; padding: 2px; border: 1px solid var(--accent); border-radius: var(--radius-pill); }
+    .language-toggle button { flex: 1; min-width: 36px; padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .language-toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .info-button { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; }
     .analysis-help { display: grid; flex-shrink: 0; }
     .analysis-tooltip { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: min(270px, calc(100vw - 32px)); padding: 10px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 12%, transparent); font-size: 13px; line-height: 1.5; text-align: left; visibility: hidden; }
@@ -97,6 +100,8 @@
     .cloud-data th, .cloud-data td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; }
     .cloud-data td[lang="fa"], #excluded-words { font-family: var(--persian-font); }
     #excluded-words { line-height: 2; }
+    .word-original { display: block; color: var(--muted); font: 12px/1.6 var(--persian-font); }
+    .translation-note { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
     [hidden] { display: none !important; }
     @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } h1 { font-size: 20px; } .header-controls { width: 100%; justify-content: flex-end; gap: 8px; } .scope-controls { align-items: start; gap: 8px; } .chart-heading { min-height: 40px; } #chart-title { font-size: 16px; } .chart-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 136px; } .poet-control { order: -1; } label { min-width: 0; } .control-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } select, #metric { width: 100%; min-width: 0; padding-left: 10px; padding-right: 30px; background-position: right 10px center; } dialog { padding: 16px; } }
     @media (max-height: 450px) and (min-width: 601px) { main { padding: 6px 16px; gap: 4px; } header { padding-bottom: 6px; } h1 { font-size: 20px; } select { padding-top: 3px; padding-bottom: 3px; } }
@@ -141,6 +146,10 @@
         </span>
       </div>
       <div class="chart-controls">
+        <div id="cloud-language" class="language-toggle" role="group" aria-label="Word cloud language">
+          <button type="button" data-language="fa" aria-label="Persian word cloud" aria-pressed="false">FA</button>
+          <button type="button" data-language="en" aria-label="English word cloud" aria-pressed="true">EN</button>
+        </div>
         <label for="metric" class="metric-control" hidden><span class="visually-hidden">Relation measure</span>
           <select id="metric" disabled>
             <option value="relative">Relative</option>
@@ -175,6 +184,7 @@
       <h2 id="word-data-title">Word data</h2>
       <button id="word-data-close" type="button" aria-label="Close word data">Close</button>
     </div>
+    <p id="translation-note" class="translation-note" hidden>English labels are approximate meanings. Hover over a word to see other meanings and the Persian original. Counts refer to the original words.</p>
     <details id="word-counts-section"><summary>Word counts (top 100)</summary>
       <table><thead><tr><th scope="col">Word</th><th scope="col">Occurrences</th></tr></thead><tbody id="word-counts"></tbody></table>
     </details>
@@ -214,6 +224,12 @@
     const letterPanel = document.getElementById('letters-panel');
     const wordPanel = document.getElementById('words-panel');
     const picture = document.getElementById('cloud-picture');
+    const languageToggle = document.getElementById('cloud-language');
+    let cloudLanguage = new URLSearchParams(location.search).get('lang') === 'fa' ? 'fa' : 'en';
+    function updateLanguageButtons() {
+      for (const button of languageToggle.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.language === cloudLanguage));
+    }
+    updateLanguageButtons();
     const requestedView = new URLSearchParams(location.search).get('analysis');
     let analysisView = requestedView === 'letters' ? 'letters' : 'words';
     let cloudData = null;
@@ -222,9 +238,10 @@
       if (analysisView !== 'words' || !cloudData) return;
       const data = cloudData;
       const version = selectionVersion;
+      const language = cloudLanguage;
       picture.setAttribute('aria-busy', 'true');
       if (data.retained_token_count) {
-        const shown = await GanjoorCloud.draw(picture, data);
+        const shown = await GanjoorCloud.draw(picture, data, {language});
         if (shown === null || version !== selectionVersion || analysisView !== 'words') return;
       }
       else picture.textContent = 'No words remain after filtering.';
@@ -241,7 +258,8 @@
       document.getElementById('word-counts').replaceChildren();
       document.getElementById('excluded-words').textContent = '';
       try {
-        const [data] = await Promise.all([GanjoorCloud.load(slugOf(scope)), GanjoorCloud.ready()]);
+        const language = cloudLanguage;
+        const [data] = await Promise.all([GanjoorCloud.load(slugOf(scope)), GanjoorCloud.ready(language)]);
         if (version !== selectionVersion) return;
         cloudData = data;
         const rows = data.top_words.slice(0, 100).map(([word, count]) => {
@@ -253,17 +271,31 @@
           }
           row.firstElementChild.lang = 'fa';
           row.firstElementChild.dir = 'rtl';
+          if (language === 'en') {
+            const cell = row.firstElementChild;
+            cell.textContent = GanjoorCloud.translate(word).split(' / ')[0];
+            cell.lang = 'en';
+            cell.dir = 'ltr';
+            cell.title = GanjoorCloud.translate(word);
+            const original = document.createElement('span');
+            original.className = 'word-original';
+            original.textContent = word;
+            original.lang = 'fa';
+            original.dir = 'rtl';
+            cell.append(original);
+          }
           return row;
         });
         document.getElementById('word-counts').replaceChildren(...rows);
         document.getElementById('excluded-words').textContent = data.stopwords.join('، ');
+        document.getElementById('translation-note').hidden = language !== 'en';
         document.getElementById('word-data-open').disabled = false;
         await drawCloud();
       } catch (failure) {
         if (version !== selectionVersion) return;
         picture.replaceChildren();
         picture.setAttribute('aria-busy', 'false');
-        error.textContent = 'Word frequencies could not be loaded. Please reload the page and try again.';
+        error.textContent = cloudLanguage === 'en' ? 'English word labels could not be loaded. Please try again or switch to FA.' : 'Word frequencies could not be loaded. Please reload the page and try again.';
         error.hidden = false;
       }
     }
@@ -330,13 +362,14 @@
       wordPanel.hidden = !wordsVisible;
       document.querySelector('.metric-control').hidden = analysisView !== 'letters';
       document.getElementById('word-data-open').hidden = !wordsVisible;
+      languageToggle.hidden = !wordsVisible;
       letterInfo.hidden = wordsVisible;
       for (const [tab, view] of analysisTabs) {
         tab.setAttribute('aria-selected', String(view === analysisView));
         tab.tabIndex = view === analysisView ? 0 : -1;
       }
       error.hidden = true;
-      const params = new URLSearchParams({ poet: poet.value, metric: metric.value, analysis: analysisView });
+      const params = new URLSearchParams({ poet: poet.value, metric: metric.value, analysis: analysisView, lang: cloudLanguage });
       if (new URLSearchParams(location.search).has('theme')) params.set('theme', document.documentElement.dataset.theme);
       history.replaceState(null, '', `?${params}`);
       if (wordsVisible) {
@@ -369,6 +402,13 @@
       if (!scope.letter_pair_count) status.textContent += ' · No adjacent letter pairs in this selection.';
     });
     poet.addEventListener('change', updateGraph);
+    languageToggle.addEventListener('click', event => {
+      const language = event.target.closest('button')?.dataset.language;
+      if (!language || language === cloudLanguage) return;
+      cloudLanguage = language;
+      updateLanguageButtons();
+      updateGraph();
+    });
     metric.addEventListener('change', updateGraph);
     const analysisTabs = [[letterTab, 'letters'], [wordTab, 'words']];
     for (const [index, [tab, view]] of analysisTabs.entries()) {

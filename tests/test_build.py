@@ -30,6 +30,10 @@ class StaticBuildTests(unittest.TestCase):
         catalog = json.loads((self.output / "data" / "catalog.json").read_text())
         self.assertEqual([scope["poet_slug"] for scope in catalog["scopes"]], [None, *FEATURED_POETS])
         self.assertTrue(all(scope["scope_name"].isascii() for scope in catalog["scopes"]))
+        translations = json.loads((self.output / "assets/word-translations.en.json").read_text())
+        self.assertEqual(translations['دل'], 'heart')
+        self.assertEqual(translations['عشق'], 'love')
+        self.assertTrue(all(meaning.strip() and meaning.isascii() for meaning in translations.values()))
         ns = {"s": "http://www.w3.org/2000/svg"}
         for slug in (None, *FEATURED_POETS):
             path = DEFAULT_RESULTS_DIR / "analysis.json" if slug is None else DEFAULT_RESULTS_DIR / "poets" / slug / "analysis.json"
@@ -37,6 +41,7 @@ class StaticBuildTests(unittest.TestCase):
             words = json.loads((self.output / "data" / f"{slug or 'all'}-words.json").read_text())
             self.assertEqual(words, analysis["word_cloud"])
             self.assertTrue(words["top_words"])
+            self.assertTrue(all(word in translations for word, _ in words["top_words"][:180]))
             self.assertEqual(words["token_count"], words["retained_token_count"] + words["excluded_token_count"])
             self.assertFalse(set(words["stopwords"]) & {word for word, _ in words["top_words"]})
             svg = (self.output / "graphs" / f"{slug or 'all'}.svg").read_text()

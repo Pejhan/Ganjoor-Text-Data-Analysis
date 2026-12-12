@@ -12,7 +12,7 @@ from analyze import DEFAULT_RESULTS_DIR, FEATURED_POETS, FONT_FILES, POET_NAMES,
 
 PROJECT_DIR = Path(__file__).resolve().parent
 CLOUD_ASSETS = ("Estedad-Variable.woff2", "Estedad-OFL.txt", "Mikhak-Variable.woff2", "Mikhak-OFL.txt", "MarkaziText-Variable.ttf", "MarkaziText-OFL.txt")
-SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "word-cloud.js", "pejhan-favicon.svg")
+SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg")
 
 
 def featured_catalog(catalog: dict) -> dict:
@@ -44,6 +44,11 @@ def build_site(results_dir: Path = DEFAULT_RESULTS_DIR, output_dir: Path = PROJE
         if "word_cloud" not in analysis:
             raise ValueError(f"Missing word frequencies in {path}; regenerate with analyze.py")
         analyses[slug] = analysis
+    translations = json.loads((PROJECT_DIR / "assets/word-translations.en.json").read_text(encoding="utf-8"))
+    missing = {word for analysis in analyses.values() for word, _ in analysis["word_cloud"]["top_words"][:180]
+               if not isinstance(translations.get(word), str) or not translations[word].strip()}
+    if missing:
+        raise ValueError(f"Missing English word translations: {', '.join(sorted(missing))}")
     assets = [PROJECT_DIR / "assets" / name for name in SITE_ASSETS]
     for asset in assets:
         if not asset.is_file():

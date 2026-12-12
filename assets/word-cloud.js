@@ -4,12 +4,31 @@
   const cache = new Map();
   const drawings = new WeakMap();
   const fonts = ['Estedad', 'Markazi Text', 'Mikhak', 'Vazirmatn'];
+  const englishFonts = ['Ubuntu', 'Sora'];
+  let translations;
+  let englishReady;
   let fontsReady;
 
-  function ready() {
+  function ready(language = 'fa') {
+    if (language === 'en') {
+      return englishReady ||= Promise.all([
+        document.fonts.load('400 40px Ubuntu'), document.fonts.load('700 40px Ubuntu'),
+        document.fonts.load('500 40px Sora'),
+        fetch('assets/word-translations.en.json').then(response => {
+          if (!response.ok) throw new Error('English translations unavailable');
+          return response.json();
+        }).then(data => { translations = data; }),
+      ]).catch(error => { englishReady = null; throw error; });
+    }
     return fontsReady ||= Promise.all(fonts.flatMap(family =>
       [400, 600, family === 'Vazirmatn' ? 600 : family === 'Markazi Text' ? 700 : 800]
         .map(weight => document.fonts.load(`${weight} 40px "${family}"`))));
+  }
+
+  function translate(word) {
+    const gloss = translations?.[word];
+    if (!gloss) throw new Error(`Missing English translation for ${word}`);
+    return gloss;
   }
 
   async function load(slug) {
@@ -45,7 +64,7 @@
     context.translate(-left * cell, -top * cell);
     context.rotate(rotation * Math.PI / 180);
     context.font = `${weight} ${size}px "${family}"`;
-    context.direction = 'rtl';
+    context.direction = text.getAttribute('direction');
     context.textAlign = 'start';
     context.fillText(word, 0, 0);
     const pixels = context.getImageData(0, 0, width, height).data;
@@ -82,13 +101,16 @@
     return points;
   }
 
-  async function draw(container, data, limit = 180) {
+  async function draw(container, data, {language = 'fa', limit = 180} = {}) {
     const side = Math.max(160, Math.min(container.clientWidth, container.clientHeight));
     const width = side, height = side;
     const svg = document.createElementNS(namespace, 'svg');
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Most frequent Persian words. Exact frequencies are available through Word data.');
+    svg.setAttribute('lang', language);
+    svg.setAttribute('aria-label', language === 'en'
+      ? 'English meanings of the most frequent Persian words. Sizes and counts refer to the Persian originals. Exact frequencies are available through Word data.'
+      : 'Most frequent Persian words. Exact frequencies are available through Word data.');
     const previous = drawings.get(container);
     if (previous?.classList.contains('cloud-rendering')) previous.remove();
     drawings.set(container, svg);
@@ -131,27 +153,40 @@
         svg.remove();
         return null;
       }
-      const family = fonts[rank % fonts.length];
+      const families = language === 'en' ? englishFonts : fonts;
+      const family = families[rank % families.length];
       const heavy = family === 'Vazirmatn' ? 600 : family === 'Markazi Text' ? 700 : 800;
-      const weight = rank < 12 ? heavy : rank < 60 ? 600 : 400;
+      const weight = language === 'en' ? (family === 'Sora' ? 500 : rank < 60 ? 700 : 400)
+        : rank < 12 ? heavy : rank < 60 ? 600 : 400;
       const rotation = rank === 1 || (rank > 4 && rank % 5 === 1) ? (rank % 2 ? -90 : 90) : 0;
+      const gloss = language === 'en' ? translate(word) : word;
+      const label = language === 'en' ? gloss.split(' / ')[0] : word;
       const text = document.createElementNS(namespace, 'text');
-      text.setAttribute('lang', 'fa');
-      text.setAttribute('direction', 'rtl');
+      text.setAttribute('lang', language);
+      text.setAttribute('direction', language === 'en' ? 'ltr' : 'rtl');
       text.setAttribute('class', `cloud-word cloud-color-${rank % 3}`);
       text.setAttribute('data-rotation', rotation);
       text.setAttribute('data-count', count);
+      text.setAttribute('data-source-word', word);
       const title = document.createElementNS(namespace, 'title');
-      title.textContent = `${word}: ${count.toLocaleString('en')}`;
-      text.append(document.createTextNode(word), title);
+      title.textContent = language === 'en' ? `${gloss} (${word}): ${count.toLocaleString('en')}` : `${word}: ${count.toLocaleString('en')}`;
+      text.append(document.createTextNode(label), title);
       svg.append(text);
       const largest = Math.min(width, height) * 0.26;
-      const idealSize = Math.max(12, largest * (0.10 + 0.90 * Math.pow(count / maximum, 0.85)))
-        * (family === 'Markazi Text' ? 1.18 : 1);
+      let idealSize = Math.max(12, largest * (0.10 + 0.90 * Math.pow(count / maximum, 0.85)))
+        * (family === 'Markazi Text' ? 1.18 : 1) * (language === 'en' ? 0.72 : 1);
+      if (language === 'en') {
+        text.style.fontFamily = `"${family}"`;
+        text.style.fontWeight = weight;
+        text.style.fontSize = `${idealSize}px`;
+        const bounds = text.getBBox();
+        // A long translation still needs to fit, especially the highest-frequency word.
+        idealSize *= Math.min(1, side * 0.76 / Math.max(bounds.width, bounds.height, 1));
+      }
       let found = false;
       for (let attempt = 0; attempt < 3 && !found; attempt++) {
         const size = Math.max(11, idealSize * (1 - attempt * 0.12));
-        const sprite = spriteFor(text, word, size, family, weight, rotation);
+        const sprite = spriteFor(text, label, size, family, weight, rotation);
         if (!sprite.rows.length) continue;
         for (const [cx, cy] of points) {
           const x = Math.round(cx - sprite.width / 2);
@@ -175,5 +210,5 @@
     return placed;
   }
 
-  window.GanjoorCloud = {load, ready, draw};
+  window.GanjoorCloud = {load, ready, draw, translate};
 })();

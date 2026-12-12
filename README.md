@@ -15,6 +15,8 @@ python3 -m http.server 8000 --directory dist
 
 Open <http://localhost:8000>. Serve `dist/` rather than opening `index.html`
 directly. Builds replace the previous contents of `dist/`.
+The page defaults to All, Word cloud, and English. Choose FA for Persian;
+shared links preserve the selected poet, analysis, and language.
 
 ## Regenerate results
 
@@ -46,6 +48,14 @@ Both analyses count only `Verses[].Text`.
   single-letter tokens, and remove half-space plural endings. No general
   stemming or contextual disambiguation. Results retain the top 500 words;
   clouds display up to 180 and tables show counts for the top 100.
+  The FA/EN toggle switches to short English meanings while preserving each
+  Persian word's count. Hover in EN for the Persian original and alternate
+  meanings; the word-data table shows both languages. These are isolated-word
+  glosses, so the intended meaning may vary with context. Different Persian
+  words with the same English meaning retain separate counts. The shared
+  [English glossary](assets/word-translations.en.json) covers the top 180 words
+  in every selection. Builds check coverage; update it if regenerated results
+  introduce new visible words. `?lang=en` preserves the selection in links.
 
 ## Deployment
 

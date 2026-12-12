@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Observed data point">
+  <style>
+    .paper { fill: #f3f6f2; }
+    .mark { fill: none; stroke: #147a72; }
+    .point { fill: #147a72; }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #16211f; }
+      .mark { stroke: #65c7bb; }
+      .point { fill: #65c7bb; }
+    }
+  </style>
+  <rect class="paper" width="64" height="64" rx="12"/>
+  <path class="mark" d="M13 11v40h40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="point" cx="43" cy="22" r="6"/>
+</svg>

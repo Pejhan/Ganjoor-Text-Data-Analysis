@@ -1,0 +1,6 @@
+Use case: precise-object-edit.
+Asset type: high-resolution header image for an article.
+Input image: the supplied local heading.png is the edit target, not a style reference.
+Primary request: upscale and enhance the existing Persian word cloud image to approximately 3344 x 1500 pixels (4 times the original 836 x 375), preserving its exact wide aspect ratio. Sharpen the glyph contours into clean, smooth, crisp typography with high quality anti-aliasing; eliminate pixelation and compression artifacts.
+Invariants: Preserve every existing Persian word and its exact spelling, letter connections, dots, diacritics if present, font style, orientation, position, relative size, and overlapping/cropping relationships. Preserve the exact composition, crop, generous light side margins, and flat teal (#167b80), blue (#386db0), and muted gold (#a77c1b) palette on the off-white (#f3f6f2) background with a subtle mint dotted grid. The large central word دل and surrounding words must remain the same. Text near image edges stays cropped exactly as in the original.
+Change only resolution and edge/detail quality. Do not redesign, reflow, translate, invent or remove words. No new titles, logos, UI elements, borders, shadows, gradients, or watermark. Opaque background.

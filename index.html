@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ganjoor Text Data Analysis</title>
+  <meta name="description" content="Explore Persian word clouds, word frequencies, and letter precedence across the Ganjoor corpus and ten featured poets.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f6f2">
+  <script>
+    (() => {
+      let theme = new URLSearchParams(location.search).get('theme');
+      if (theme !== 'light' && theme !== 'dark') {
+        try { theme = localStorage.getItem('pejhan-theme'); } catch (error) {}
+      }
+      if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#16211f' : '#f3f6f2';
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/theme.css">
+  <link rel="icon" href="assets/pejhan-favicon.svg" type="image/svg+xml">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body { margin: 0; background-color: var(--paper); color: var(--ink); font: 16px/1.65 var(--body-font); text-rendering: optimizeLegibility; background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 14%, transparent) 1px, transparent 1.3px); background-size: 22px 22px; transition: background-color 180ms ease, color 180ms ease; }
+    ::selection { color: var(--paper); background: var(--accent); }
+    main { height: 100vh; height: 100dvh; max-width: 76rem; padding: 16px 24px 10px; margin: auto; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .app-title { min-width: 0; }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .blog-link-group { display: inline-flex; align-items: center; padding: 4px 14px 4px 0; border-right: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
+    #blog-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; }
+    #blog-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    #blog-link img { display: block; width: 18px; height: 18px; }
+    h1, h2, h3 { font-family: var(--heading-font); font-weight: 500; letter-spacing: -0.035em; }
+    h1 { font-size: clamp(20px, 2.2vw, 30px); line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+    .project-description { max-width: 65ch; margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .scope-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+    .chart-heading { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    #chart-title { margin: 0; font-size: 20px; line-height: 1.35; }
+    .chart-controls { display: flex; align-items: center; gap: 12px; }
+    .info-button { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; }
+    .analysis-help { display: grid; flex-shrink: 0; }
+    .analysis-tooltip { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: min(270px, calc(100vw - 32px)); padding: 10px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 12%, transparent); font-size: 13px; line-height: 1.5; text-align: left; visibility: hidden; }
+    .analysis-help:not(.help-dismissed):hover .analysis-tooltip, .analysis-help:not(.help-dismissed):focus-within .analysis-tooltip { visibility: visible; }
+    label { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    select { appearance: none; color: var(--ink); background-color: var(--paper); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%23147a72' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; border: 1px solid var(--line); border-radius: var(--radius-soft); font: inherit; padding: 7px 38px 7px 12px; min-width: 176px; }
+    #metric { min-width: 124px; }
+    :root[data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%2365c7bb' stroke-width='2'/%3E%3C/svg%3E"); }
+    select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-hover); outline-offset: 3px; }
+    .workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+    .diagram { grid-row: 2; min-width: 0; min-height: 0; margin: 0; }
+    .scope-stats { margin: 0; color: var(--muted); font-size: clamp(10px, 2.6vw, 14px); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; overflow-x: auto; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    #error { margin: 0; color: var(--ink); font-size: 14px; }
+    iframe { display: block; border: 0; width: 100%; height: 100%; min-height: 0; min-width: 0; background: transparent; }
+    button { color: var(--ink); background: var(--paper); border: 1px solid var(--accent); border-radius: var(--radius-pill); padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+    button:hover { background: var(--paper-deep); color: var(--accent-hover); }
+    .theme-toggle { display: grid; width: 44px; height: 40px; padding: 9px; place-items: center; border: 1px solid var(--accent); border-radius: var(--radius-pill); background: transparent; }
+    .theme-icon { grid-area: 1/1; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .theme-icon-sun, :root[data-theme="dark"] .theme-icon-moon { display: none; }
+    :root[data-theme="dark"] .theme-icon-sun { display: block; }
+    #credits-open { border: 1px solid var(--accent); border-radius: var(--radius-pill); padding: 3px 12px; background: transparent; color: var(--muted); font-size: 13px; }
+    #credits-open:hover { color: var(--accent); }
+    dialog { width: min(580px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); padding: 20px 24px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); box-shadow: 0 16px 60px color-mix(in srgb, var(--ink) 20%, transparent); }
+    dialog::backdrop { background: #14221a66; backdrop-filter: blur(2px); }
+    .credits-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .credits-header h2 { margin: 0; font-size: 24px; }
+    .credits-group + .credits-group { margin-top: 16px; }
+    .credits-group h3 { margin: 0 0 4px; font-size: 16px; }
+    .credits-group p { margin: 0; }
+    .credits-group a { color: var(--accent); text-underline-offset: 3px; }
+    .analysis-tabs { display: flex; align-items: center; gap: 6px; }
+    .analysis-tabs button { display: grid; place-items: center; height: 40px; min-width: 44px; padding: 6px 10px; border: 0; border-radius: var(--radius-soft); background: transparent; color: var(--muted); }
+    .analysis-tabs button:hover { background: var(--paper-deep); color: var(--accent-hover); }
+    .analysis-tabs [aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+    .letter-pair { display: flex; align-items: center; gap: 6px; font-family: var(--persian-font); font-size: 20px; line-height: 1; }
+    .relation-arrow { width: 20px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .cloud-tab-icon { width: 30px; height: 24px; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    .cloud-panel { display: grid; grid-template-rows: minmax(0, 1fr); gap: 4px; min-height: 0; overflow: hidden; padding: 0 4px 40px; }
+    #cloud-picture { display: grid; place-items: center; min-width: 0; min-height: 0; width: 100%; height: 100%; }
+    #cloud-picture svg { display: block; grid-area: 1 / 1; width: 100%; height: 100%; }
+    #cloud-picture .cloud-loader { width: 64px; height: auto; max-width: 60%; max-height: 60%; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+    .cloud-loader-track { opacity: 0.18; }
+    .cloud-loader-runner { stroke-dasharray: 18 82; animation: cloud-travel 1.6s linear infinite, cloud-stretch 1.6s ease-in-out infinite; }
+    @keyframes cloud-travel { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+    @keyframes cloud-stretch { 0%, 100% { stroke-dasharray: 10 90; } 50% { stroke-dasharray: 28 72; } }
+    .cloud-word { cursor: default; }
+    .cloud-color-0 { fill: var(--cloud-teal); }
+    .cloud-color-1 { fill: var(--cloud-blue); }
+    .cloud-color-2 { fill: var(--cloud-gold); }
+    .cloud-data summary { padding: 8px 0; cursor: pointer; color: var(--accent); }
+    .cloud-data details + details { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+    .cloud-data table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .cloud-data th, .cloud-data td { padding: 6px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+    .cloud-data td[lang="fa"], #excluded-words { font-family: var(--persian-font); }
+    #excluded-words { line-height: 2; }
+    [hidden] { display: none !important; }
+    @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } h1 { font-size: 20px; } .header-controls { width: 100%; justify-content: flex-end; gap: 8px; } .scope-controls { align-items: start; gap: 8px; } .chart-heading { min-height: 40px; } #chart-title { font-size: 16px; } .chart-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 136px; } .poet-control { order: -1; } label { min-width: 0; } .control-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } select, #metric { width: 100%; min-width: 0; padding-left: 10px; padding-right: 30px; background-position: right 10px center; } dialog { padding: 16px; } }
+    @media (max-height: 450px) and (min-width: 601px) { main { padding: 6px 16px; gap: 4px; } header { padding-bottom: 6px; } h1 { font-size: 20px; } select { padding-top: 3px; padding-bottom: 3px; } }
+    @media (prefers-reduced-motion: reduce) { body { transition: none; } .cloud-loader-runner { animation: cloud-travel 4s linear infinite; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="app-title">
+        <div class="title-row">
+          <h1>Ganjoor Text Data Analysis</h1>
+          <button id="credits-open" type="button" aria-haspopup="dialog" aria-controls="credits-dialog">Credits</button>
+        </div>
+        <p class="project-description">Explore the words and letter patterns of Persian poetry, across Ganjoor and ten featured poets.</p>
+      </div>
+      <div class="header-controls">
+        <div class="blog-link-group">
+          <a id="blog-link" href="https://pejhan.ir" target="_blank" rel="noopener noreferrer">pejhan.ir<img src="assets/pejhan-favicon.svg" alt="" width="18" height="18"></a>
+        </div>
+        <div class="analysis-tabs" role="tablist" aria-label="Analysis">
+          <button id="letters-tab" role="tab" aria-label="Letter precedence" title="Letter precedence" aria-selected="false" aria-controls="letters-panel" tabindex="-1" type="button">
+            <span class="letter-pair" dir="ltr" aria-hidden="true"><span lang="fa">ی</span><svg class="relation-arrow" viewBox="0 0 20 12"><path d="M2 6H18M13 1L18 6L13 11"/></svg><span lang="fa">ب</span></span>
+          </button>
+          <button id="words-tab" role="tab" aria-label="Word cloud" title="Word cloud" aria-selected="true" aria-controls="words-panel" type="button">
+            <svg class="cloud-tab-icon" viewBox="0 -6 128 96" aria-hidden="true"><path d="M35 76H94C109 76 120 66 120 52C120 38 110 28 96 28C94 13 82 4 68 4C53 4 41 14 38 28C35 27 31 26 28 26C15 26 5 37 5 51C5 65 16 76 30 76Z"/></svg>
+          </button>
+        </div>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13a9 9 0 0 1-9.9-9.9A9 9 0 1 0 20.9 13Z"/></svg>
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      </div>
+    </header>
+    <div class="scope-controls">
+      <div class="chart-heading">
+        <h2 id="chart-title">Word cloud</h2>
+        <button id="word-data-open" class="info-button" type="button" aria-label="Word data" title="Word data" aria-haspopup="dialog" aria-controls="word-data-dialog" disabled>i</button>
+        <span id="letter-info" class="analysis-help" hidden>
+          <button id="letter-info-open" class="info-button" type="button" aria-label="About letter precedence" aria-describedby="letter-info-tooltip">i</button>
+          <span id="letter-info-tooltip" class="analysis-tooltip" role="tooltip">Arrows show which letter most often follows each letter within a word. Thickness shows probability or count.</span>
+        </span>
+      </div>
+      <div class="chart-controls">
+        <label for="metric" class="metric-control" hidden><span class="visually-hidden">Relation measure</span>
+          <select id="metric" disabled>
+            <option value="relative">Relative</option>
+            <option value="absolute">Absolute</option>
+          </select>
+        </label>
+        <label for="poet" class="poet-control"><span class="control-name">Poet</span>
+          <select id="poet" disabled><option>Loading poets…</option></select>
+        </label>
+      </div>
+    </div>
+    <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+    <section class="workspace" aria-label="Selected corpus analysis">
+      <p class="scope-stats" id="scope-stats" hidden></p>
+      <figure class="diagram" id="letters-panel" role="tabpanel" aria-labelledby="letters-tab" hidden>
+        <iframe id="graph" title="Ganjoor Text Data Analysis letter precedence diagram" hidden></iframe>
+      </figure>
+      <section class="diagram cloud-panel" id="words-panel" role="tabpanel" aria-labelledby="words-tab">
+        <div id="cloud-picture"></div>
+      </section>
+      <p id="error" role="alert" hidden></p>
+    </section>
+  </main>
+  <template id="cloud-loading-template">
+    <svg class="cloud-loader" viewBox="0 -6 128 96" aria-hidden="true">
+      <path class="cloud-loader-track" pathLength="100" d="M35 76H94C109 76 120 66 120 52C120 38 110 28 96 28C94 13 82 4 68 4C53 4 41 14 38 28C35 27 31 26 28 26C15 26 5 37 5 51C5 65 16 76 30 76Z"/>
+      <path class="cloud-loader-runner" pathLength="100" d="M35 76H94C109 76 120 66 120 52C120 38 110 28 96 28C94 13 82 4 68 4C53 4 41 14 38 28C35 27 31 26 28 26C15 26 5 37 5 51C5 65 16 76 30 76Z"/>
+    </svg>
+  </template>
+  <dialog id="word-data-dialog" class="cloud-data" aria-labelledby="word-data-title">
+    <div class="credits-header">
+      <h2 id="word-data-title">Word data</h2>
+      <button id="word-data-close" type="button" aria-label="Close word data">Close</button>
+    </div>
+    <details id="word-counts-section"><summary>Word counts (top 100)</summary>
+      <table><thead><tr><th scope="col">Word</th><th scope="col">Occurrences</th></tr></thead><tbody id="word-counts"></tbody></table>
+    </details>
+    <details id="excluded-words-section"><summary>Excluded words</summary><p id="excluded-words" lang="fa" dir="rtl"></p></details>
+  </dialog>
+  <dialog id="credits-dialog" aria-labelledby="credits-title">
+    <div class="credits-header">
+      <h2 id="credits-title">Credits</h2>
+      <button id="credits-close" type="button" aria-label="Close credits">Close</button>
+    </div>
+    <section class="credits-group" aria-labelledby="poetry-credit">
+      <h3 id="poetry-credit">Poetry &amp; data</h3>
+      <p><a href="https://github.com/ganjoor/ganjoor-data" target="_blank" rel="noopener noreferrer">Ganjoor data export</a></p>
+      <p><a href="https://github.com/hrmoh" target="_blank" rel="noopener noreferrer">Hamid Reza Mohammadi</a> · <a href="https://github.com/ArmanJR" target="_blank" rel="noopener noreferrer">ArmanJR</a></p>
+    </section>
+    <section class="credits-group" aria-labelledby="font-credit">
+      <h3 id="font-credit">Fonts</h3>
+      <p><a href="https://github.com/aminabedi68/Estedad" target="_blank" rel="noopener noreferrer">Estedad</a> · <a href="https://github.com/aminabedi68/Mikhak" target="_blank" rel="noopener noreferrer">Mikhak</a> · <a href="https://github.com/BornaIz/markazitext" target="_blank" rel="noopener noreferrer">Markazi Text</a></p>
+      <p>Vazirmatn · <a href="https://rastikerdar.github.io/" target="_blank" rel="noopener noreferrer">Artist website</a> · <a href="https://github.com/rastikerdar/vazirmatn" target="_blank" rel="noopener noreferrer">Font repository</a></p>
+    </section>
+    <section class="credits-group" aria-labelledby="inspiration-credit">
+      <h3 id="inspiration-credit">Visual inspiration</h3>
+      <p><a href="https://www.linkedin.com/feed/update/urn:li:activity:7530998911512092672/" target="_blank" rel="noopener noreferrer">Joshua Feldman’s post</a> · <a href="https://www.linkedin.com/feed/update/urn:li:activity:7530545059151101952/" target="_blank" rel="noopener noreferrer">Sepehr Radmard’s post</a></p>
+    </section>
+  </dialog>
+  <script src="assets/word-cloud.js"></script>
+  <script>
+    const poet = document.getElementById('poet');
+    const metric = document.getElementById('metric');
+    const frame = document.getElementById('graph');
+    const status = document.getElementById('status');
+    const error = document.getElementById('error');
+    const number = new Intl.NumberFormat('en');
+    const stats = document.getElementById('scope-stats');
+    const letterTab = document.getElementById('letters-tab');
+    const wordTab = document.getElementById('words-tab');
+    const letterPanel = document.getElementById('letters-panel');
+    const wordPanel = document.getElementById('words-panel');
+    const picture = document.getElementById('cloud-picture');
+    const requestedView = new URLSearchParams(location.search).get('analysis');
+    let analysisView = requestedView === 'letters' ? 'letters' : 'words';
+    let cloudData = null;
+    let selectionVersion = 0;
+    async function drawCloud() {
+      if (analysisView !== 'words' || !cloudData) return;
+      const data = cloudData;
+      const version = selectionVersion;
+      picture.setAttribute('aria-busy', 'true');
+      if (data.retained_token_count) {
+        const shown = await GanjoorCloud.draw(picture, data);
+        if (shown === null || version !== selectionVersion || analysisView !== 'words') return;
+      }
+      else picture.textContent = 'No words remain after filtering.';
+      picture.setAttribute('aria-busy', 'false');
+      status.textContent = data.retained_token_count ? `Word cloud ready for ${currentScope.scope_name}.` : 'No words remain after filtering.';
+    }
+    let resizeTimer;
+    new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCloud, 100); }).observe(picture);
+    async function updateCloud(scope, version) {
+      cloudData = null;
+      picture.setAttribute('aria-busy', 'true');
+      picture.replaceChildren(document.getElementById('cloud-loading-template').content.cloneNode(true));
+      document.getElementById('word-data-open').disabled = true;
+      document.getElementById('word-counts').replaceChildren();
+      document.getElementById('excluded-words').textContent = '';
+      try {
+        const [data] = await Promise.all([GanjoorCloud.load(slugOf(scope)), GanjoorCloud.ready()]);
+        if (version !== selectionVersion) return;
+        cloudData = data;
+        const rows = data.top_words.slice(0, 100).map(([word, count]) => {
+          const row = document.createElement('tr');
+          for (const value of [word, number.format(count)]) {
+            const cell = document.createElement('td');
+            cell.textContent = value;
+            row.append(cell);
+          }
+          row.firstElementChild.lang = 'fa';
+          row.firstElementChild.dir = 'rtl';
+          return row;
+        });
+        document.getElementById('word-counts').replaceChildren(...rows);
+        document.getElementById('excluded-words').textContent = data.stopwords.join('، ');
+        document.getElementById('word-data-open').disabled = false;
+        await drawCloud();
+      } catch (failure) {
+        if (version !== selectionVersion) return;
+        picture.replaceChildren();
+        picture.setAttribute('aria-busy', 'false');
+        error.textContent = 'Word frequencies could not be loaded. Please reload the page and try again.';
+        error.hidden = false;
+      }
+    }
+    function updateStats(scope) {
+      stats.textContent = `${number.format(scope.verses_read)} verse lines · ${number.format(scope.poems_with_counted_pairs)} poems${analysisView === 'letters' ? ` · ${number.format(scope.letter_pair_count)} letter pairs` : ''}`;
+      stats.hidden = false;
+    }
+    function layoutGraph() {
+      if (!frame.contentDocument?.querySelector('svg')) return;
+      const width = frame.clientWidth;
+      const height = frame.clientHeight;
+      const layouts = frame.contentWindow.graphLayouts;
+      if (layouts) {
+        const preferred = width > height ? 'horizontal' : 'vertical';
+        const scaleFor = layout => Math.min(width / layout.box[2], height / layout.box[3]);
+        const other = preferred === 'horizontal' ? 'vertical' : 'horizontal';
+        const chosen = scaleFor(layouts[other]) > scaleFor(layouts[preferred]) ? other : preferred;
+        frame.contentWindow.setGraphLayout(chosen);
+      }
+    }
+    new ResizeObserver(layoutGraph).observe(frame);
+    const themeToggle = document.getElementById('theme-toggle');
+    function applyTheme(theme, remember = false) {
+      if (theme !== 'light' && theme !== 'dark') return;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#16211f' : '#f3f6f2';
+      themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
+      themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      if (frame.contentDocument?.documentElement.localName === 'svg') frame.contentDocument.documentElement.dataset.theme = theme;
+      if (remember) { try { localStorage.setItem('pejhan-theme', theme); } catch (error) {} }
+      const params = new URLSearchParams(location.search);
+      if (params.has('theme')) { params.set('theme', theme); history.replaceState(null, '', `?${params}`); }
+    }
+    applyTheme(document.documentElement.dataset.theme);
+    themeToggle.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
+    window.addEventListener('storage', event => { if (event.key === 'pejhan-theme') applyTheme(event.newValue); });
+    window.addEventListener('message', event => {
+      if (window.parent !== window && event.source === window.parent && event.data?.type === 'pejhan-theme') applyTheme(event.data.theme);
+    });
+    for (const name of ['credits', 'word-data']) {
+      const dialog = document.getElementById(`${name}-dialog`);
+      document.getElementById(`${name}-open`).addEventListener('click', () => dialog.showModal());
+      document.getElementById(`${name}-close`).addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      });
+    }
+    let scopes = [];
+    let currentScope = null;
+    const slugOf = scope => scope.poet_slug || 'all';
+    const letterInfo = document.getElementById('letter-info');
+    for (const event of ['pointerenter', 'focusin']) letterInfo.addEventListener(event, () => letterInfo.classList.remove('help-dismissed'));
+    letterInfo.addEventListener('keydown', event => { if (event.key === 'Escape') letterInfo.classList.add('help-dismissed'); });
+    function updateGraph() {
+      currentScope = scopes.find(scope => slugOf(scope) === poet.value);
+      if (!currentScope) return;
+      updateStats(currentScope);
+      const version = ++selectionVersion;
+      const wordsVisible = analysisView === 'words';
+      document.getElementById('chart-title').textContent = wordsVisible ? 'Word cloud' : 'Letter precedence';
+      letterPanel.hidden = analysisView !== 'letters';
+      wordPanel.hidden = !wordsVisible;
+      document.querySelector('.metric-control').hidden = analysisView !== 'letters';
+      document.getElementById('word-data-open').hidden = !wordsVisible;
+      letterInfo.hidden = wordsVisible;
+      for (const [tab, view] of analysisTabs) {
+        tab.setAttribute('aria-selected', String(view === analysisView));
+        tab.tabIndex = view === analysisView ? 0 : -1;
+      }
+      error.hidden = true;
+      const params = new URLSearchParams({ poet: poet.value, metric: metric.value, analysis: analysisView });
+      if (new URLSearchParams(location.search).has('theme')) params.set('theme', document.documentElement.dataset.theme);
+      history.replaceState(null, '', `?${params}`);
+      if (wordsVisible) {
+        status.textContent = `Loading words for ${currentScope.scope_name}…`;
+        updateCloud(currentScope, version);
+        return;
+      }
+      const name = currentScope.scope_name;
+      const slug = encodeURIComponent(poet.value);
+      const suffix = metric.value === 'absolute' ? '-absolute' : '';
+      const url = `graphs/${slug}${suffix}.svg?theme=${document.documentElement.dataset.theme}`;
+      frame.hidden = false;
+      frame.title = `Ganjoor Text Data Analysis · ${name} · ${metric.value === 'absolute' ? 'Occurrence counts' : 'Conditional probabilities'}`;
+      frame.src = url;
+      error.hidden = true;
+      status.textContent = `Loading ${name}…`;
+    }
+    frame.addEventListener('load', () => {
+      if (!currentScope || analysisView !== 'letters') return;
+      if (!frame.contentDocument?.querySelector('svg')) {
+        error.textContent = 'The graph could not be loaded. Please reload the page and try again.';
+        error.hidden = false;
+        status.textContent = '';
+        return;
+      }
+      applyTheme(document.documentElement.dataset.theme);
+      const scope = currentScope;
+      layoutGraph();
+      status.textContent = `${number.format(scope.verses_read)} verse lines · ${number.format(scope.poems_with_counted_pairs)} poems · ${number.format(scope.letter_pair_count)} letter pairs`;
+      if (!scope.letter_pair_count) status.textContent += ' · No adjacent letter pairs in this selection.';
+    });
+    poet.addEventListener('change', updateGraph);
+    metric.addEventListener('change', updateGraph);
+    const analysisTabs = [[letterTab, 'letters'], [wordTab, 'words']];
+    for (const [index, [tab, view]] of analysisTabs.entries()) {
+      tab.addEventListener('click', () => { analysisView = view; updateGraph(); });
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const targetIndex = event.key === 'Home' ? 0 : event.key === 'End' ? analysisTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + analysisTabs.length) % analysisTabs.length;
+        const target = analysisTabs[targetIndex][0];
+        target.focus(); target.click();
+      });
+    }
+    (async () => {
+      try {
+        const response = await fetch('data/catalog.json');
+        if (!response.ok) throw new Error('Catalog unavailable');
+        const catalog = await response.json();
+        scopes = catalog.scopes;
+        if (!scopes.length) throw new Error('No prepared poets');
+        const params = new URLSearchParams(location.search);
+        poet.replaceChildren(...scopes.map(scope => new Option(scope.scope_name, slugOf(scope))));
+        poet.value = scopes.some(scope => slugOf(scope) === params.get('poet')) ? params.get('poet') : slugOf(scopes[0]);
+        metric.value = params.get('metric') === 'absolute' ? 'absolute' : 'relative';
+        poet.disabled = false;
+        metric.disabled = false;
+        updateGraph();
+      } catch (failure) {
+        poet.replaceChildren(new Option('Poets unavailable', ''));
+        error.textContent = 'The poet list could not be loaded. Please reload the page and try again.';
+        error.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

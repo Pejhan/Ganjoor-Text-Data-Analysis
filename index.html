@@ -41,16 +41,15 @@
     .chart-heading { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
     #chart-title { margin: 0; font-size: 20px; line-height: 1.35; }
     .chart-controls { display: flex; align-items: center; gap: 12px; }
-    .language-toggle { display: flex; align-items: center; padding: 2px; border: 1px solid var(--accent); border-radius: var(--radius-pill); }
-    .language-toggle button { flex: 1; min-width: 36px; padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; }
-    .language-toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+    .segmented-toggle { display: flex; align-items: center; padding: 2px; border: 1px solid var(--accent); border-radius: var(--radius-pill); }
+    .segmented-toggle button { flex: 1; min-width: 36px; padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .segmented-toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .info-button { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; }
     .analysis-help { display: grid; flex-shrink: 0; }
     .analysis-tooltip { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: min(270px, calc(100vw - 32px)); padding: 10px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 12%, transparent); font-size: 13px; line-height: 1.5; text-align: left; visibility: hidden; }
     .analysis-help:not(.help-dismissed):hover .analysis-tooltip, .analysis-help:not(.help-dismissed):focus-within .analysis-tooltip { visibility: visible; }
     label { display: flex; align-items: center; gap: 12px; font-weight: 700; }
     select { appearance: none; color: var(--ink); background-color: var(--paper); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%23147a72' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; border: 1px solid var(--line); border-radius: var(--radius-soft); font: inherit; padding: 7px 38px 7px 12px; min-width: 176px; }
-    #metric { min-width: 124px; }
     :root[data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%2365c7bb' stroke-width='2'/%3E%3C/svg%3E"); }
     select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-hover); outline-offset: 3px; }
     .workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
@@ -103,7 +102,7 @@
     .word-original { display: block; color: var(--muted); font: 12px/1.6 var(--persian-font); }
     .translation-note { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
     [hidden] { display: none !important; }
-    @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } h1 { font-size: 20px; } .header-controls { width: 100%; justify-content: flex-end; gap: 8px; } .scope-controls { align-items: start; gap: 8px; } .chart-heading { min-height: 40px; } #chart-title { font-size: 16px; } .chart-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 136px; } .poet-control { order: -1; } label { min-width: 0; } .control-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } select, #metric { width: 100%; min-width: 0; padding-left: 10px; padding-right: 30px; background-position: right 10px center; } dialog { padding: 16px; } }
+    @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } h1 { font-size: 20px; } .header-controls { width: 100%; justify-content: flex-end; gap: 8px; } .scope-controls { align-items: start; gap: 8px; } .chart-heading { min-height: 40px; } #chart-title { font-size: 16px; } .chart-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 136px; } .poet-control { order: -1; } label { min-width: 0; } .control-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } select { width: 100%; min-width: 0; padding-left: 10px; padding-right: 30px; background-position: right 10px center; } dialog { padding: 16px; } }
     @media (max-height: 450px) and (min-width: 601px) { main { padding: 6px 16px; gap: 4px; } header { padding-bottom: 6px; } h1 { font-size: 20px; } select { padding-top: 3px; padding-bottom: 3px; } }
     @media (prefers-reduced-motion: reduce) { body { transition: none; } .cloud-loader-runner { animation: cloud-travel 4s linear infinite; } }
   </style>
@@ -146,16 +145,14 @@
         </span>
       </div>
       <div class="chart-controls">
-        <div id="cloud-language" class="language-toggle" role="group" aria-label="Word cloud language">
+        <div id="cloud-language" class="segmented-toggle" role="group" aria-label="Word cloud language">
           <button type="button" data-language="fa" aria-label="Persian word cloud" aria-pressed="false">FA</button>
           <button type="button" data-language="en" aria-label="English word cloud" aria-pressed="true">EN</button>
         </div>
-        <label for="metric" class="metric-control" hidden><span class="visually-hidden">Relation measure</span>
-          <select id="metric" disabled>
-            <option value="relative">Relative</option>
-            <option value="absolute">Absolute</option>
-          </select>
-        </label>
+        <div id="metric" class="segmented-toggle metric-control" role="group" aria-label="Relation measure" hidden>
+          <button type="button" data-metric="relative" aria-pressed="true" disabled>Relative</button>
+          <button type="button" data-metric="absolute" aria-pressed="false" disabled>Absolute</button>
+        </div>
         <label for="poet" class="poet-control"><span class="control-name">Poet</span>
           <select id="poet" disabled><option>Loading poets…</option></select>
         </label>
@@ -213,7 +210,12 @@
   <script src="assets/word-cloud.js"></script>
   <script>
     const poet = document.getElementById('poet');
-    const metric = document.getElementById('metric');
+    const metricToggle = document.getElementById('metric');
+    let metric = new URLSearchParams(location.search).get('metric') === 'absolute' ? 'absolute' : 'relative';
+    function updateMetricButtons() {
+      for (const button of metricToggle.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.metric === metric));
+    }
+    updateMetricButtons();
     const frame = document.getElementById('graph');
     const status = document.getElementById('status');
     const error = document.getElementById('error');
@@ -360,7 +362,7 @@
       document.getElementById('chart-title').textContent = wordsVisible ? 'Word cloud' : 'Letter precedence';
       letterPanel.hidden = analysisView !== 'letters';
       wordPanel.hidden = !wordsVisible;
-      document.querySelector('.metric-control').hidden = analysisView !== 'letters';
+      metricToggle.hidden = analysisView !== 'letters';
       document.getElementById('word-data-open').hidden = !wordsVisible;
       languageToggle.hidden = !wordsVisible;
       letterInfo.hidden = wordsVisible;
@@ -369,7 +371,7 @@
         tab.tabIndex = view === analysisView ? 0 : -1;
       }
       error.hidden = true;
-      const params = new URLSearchParams({ poet: poet.value, metric: metric.value, analysis: analysisView, lang: cloudLanguage });
+      const params = new URLSearchParams({ poet: poet.value, metric, analysis: analysisView, lang: cloudLanguage });
       if (new URLSearchParams(location.search).has('theme')) params.set('theme', document.documentElement.dataset.theme);
       history.replaceState(null, '', `?${params}`);
       if (wordsVisible) {
@@ -379,10 +381,10 @@
       }
       const name = currentScope.scope_name;
       const slug = encodeURIComponent(poet.value);
-      const suffix = metric.value === 'absolute' ? '-absolute' : '';
+      const suffix = metric === 'absolute' ? '-absolute' : '';
       const url = `graphs/${slug}${suffix}.svg?theme=${document.documentElement.dataset.theme}`;
       frame.hidden = false;
-      frame.title = `Ganjoor Text Data Analysis · ${name} · ${metric.value === 'absolute' ? 'Occurrence counts' : 'Conditional probabilities'}`;
+      frame.title = `Ganjoor Text Data Analysis · ${name} · ${metric === 'absolute' ? 'Occurrence counts' : 'Conditional probabilities'}`;
       frame.src = url;
       error.hidden = true;
       status.textContent = `Loading ${name}…`;
@@ -409,7 +411,13 @@
       updateLanguageButtons();
       updateGraph();
     });
-    metric.addEventListener('change', updateGraph);
+    metricToggle.addEventListener('click', event => {
+      const selectedMetric = event.target.closest('button')?.dataset.metric;
+      if (!selectedMetric || selectedMetric === metric) return;
+      metric = selectedMetric;
+      updateMetricButtons();
+      updateGraph();
+    });
     const analysisTabs = [[letterTab, 'letters'], [wordTab, 'words']];
     for (const [index, [tab, view]] of analysisTabs.entries()) {
       tab.addEventListener('click', () => { analysisView = view; updateGraph(); });
@@ -431,9 +439,8 @@
         const params = new URLSearchParams(location.search);
         poet.replaceChildren(...scopes.map(scope => new Option(scope.scope_name, slugOf(scope))));
         poet.value = scopes.some(scope => slugOf(scope) === params.get('poet')) ? params.get('poet') : slugOf(scopes[0]);
-        metric.value = params.get('metric') === 'absolute' ? 'absolute' : 'relative';
         poet.disabled = false;
-        metric.disabled = false;
+        for (const button of metricToggle.querySelectorAll('button')) button.disabled = false;
         updateGraph();
       } catch (failure) {
         poet.replaceChildren(new Option('Poets unavailable', ''));

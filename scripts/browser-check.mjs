@@ -233,7 +233,7 @@ try {
   await evaluate("document.getElementById('letter-info-open').blur(); document.getElementById('letter-info-open').focus()");
   assert.equal(await evaluate("getComputedStyle(document.getElementById('letter-info-tooltip')).visibility"), 'visible');
   await evaluate("document.getElementById('letter-info-open').blur()");
-  await evaluate("document.getElementById('metric').value = 'absolute'; document.getElementById('metric').dispatchEvent(new Event('change'))");
+  await evaluate("document.querySelector('#metric [data-metric=absolute]').click()");
   await until("document.getElementById('graph').contentDocument?.querySelector('svg')?.getAttribute('data-metric') === 'absolute'");
   const letters = await command('Page.captureScreenshot', {format: 'png'});
   await writeFile(join(tmpdir(), 'ganjoor-letter-precedence-mobile.png'), Buffer.from(letters.data, 'base64'));

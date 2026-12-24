@@ -68,11 +68,23 @@ try {
     for (let i = 0; i < 150; i++) { if (await evaluate(expression)) return; await sleep(100); }
     throw new Error(`Condition did not become true: ${expression}`);
   };
+  const indicatorAligned = selector => `(() => {
+    const toggle = document.querySelector(${JSON.stringify(selector)});
+    const active = toggle.querySelector('button[aria-selected=true], button[aria-pressed=true]');
+    const indicator = getComputedStyle(toggle, '::before');
+    if (!active || indicator.content === 'none' || indicator.transform === 'none') return false;
+    const target = active.getBoundingClientRect();
+    const offset = target.left - toggle.getBoundingClientRect().left - toggle.clientLeft;
+    return Math.abs(new DOMMatrixReadOnly(indicator.transform).m41 - offset) < 1 && Math.abs(parseFloat(indicator.width) - target.width) < 1;
+  })()`;
   await command('Runtime.enable');
   await command('Page.enable');
   await command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false});
   await command('Page.navigate', {url: `${base}/?poet=hafez&lang=fa&theme=light`});
   await until("Boolean(document.querySelector('#cloud-picture .cloud-loader-runner'))");
+  await until(indicatorAligned('.analysis-tabs'));
+  await until(indicatorAligned('#cloud-language'));
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.analysis-tabs'), '::before').transitionProperty.includes('transform')"), true);
   assert.equal(await evaluate("document.getElementById('cloud-picture').getAttribute('aria-busy')"), 'true');
   assert.equal(await evaluate("document.getElementById('cloud-picture').textContent.trim()"), '');
   assert.equal(await evaluate("document.querySelector('.cloud-loader-track').getAttribute('d') === document.querySelector('.cloud-loader-runner').getAttribute('d')"), true);
@@ -86,6 +98,7 @@ try {
   const loader = await command('Page.captureScreenshot', {format: 'png'});
   await writeFile(join(tmpdir(), 'ganjoor-word-cloud-loading.png'), Buffer.from(loader.data, 'base64'));
   await command('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.analysis-tabs'), '::before').transitionDuration"), '0s');
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.cloud-loader-runner')).animationName"), 'cloud-travel');
   const reducedStroke = await evaluate("getComputedStyle(document.querySelector('.cloud-loader-runner')).strokeDashoffset");
   await sleep(200);
@@ -94,7 +107,7 @@ try {
   releaseWordResponse();
   await until("Boolean(document.querySelector('#cloud-picture .cloud-rendering text'))");
   assert.equal(await evaluate("Boolean(document.querySelector('#cloud-picture .cloud-loader')) && document.getElementById('cloud-picture').getAttribute('aria-busy') === 'true'"), true, 'Keep the loader visible while preparing the word layout');
-  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelectorAll('#cloud-picture text').length > 10 && document.getElementById('word-counts').children.length === 100");
+  await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelectorAll('#cloud-picture text').length > 10");
   assert.equal(await evaluate("document.querySelector('#cloud-picture .cloud-loader')"), null);
   assert.equal(await evaluate("document.getElementById('cloud-picture').getAttribute('aria-busy')"), 'false');
   assert.equal(await evaluate('document.title'), 'Ganjoor Text Data Analysis');
@@ -113,12 +126,13 @@ try {
   assert.equal(await evaluate("Boolean(document.querySelector('header .analysis-tabs'))"), true);
   assert.equal(await evaluate("Boolean(document.querySelector('.scope-controls #poet'))"), true);
   assert.equal(await evaluate("document.querySelector('#words-panel h2')"), null);
-  assert.equal(await evaluate("document.getElementById('word-data-open').textContent.trim()"), 'i');
+  assert.equal(await evaluate("document.getElementById('word-info-open').textContent.trim()"), 'i');
   assert.equal(await evaluate("document.getElementById('chart-title').textContent"), 'Word cloud');
   assert.equal(await evaluate("document.getElementById('words-tab').getAttribute('aria-label')"), 'Word cloud');
   assert.equal(await evaluate("document.getElementById('letters-tab').getAttribute('aria-label')"), 'Letter precedence');
   assert.equal(await evaluate("document.getElementById('letter-info').hidden"), true);
   assert.equal(await evaluate("[...document.querySelectorAll('#cloud-picture text')].every(node => node.querySelector('title').textContent === node.firstChild.textContent + ': ' + Number(node.dataset.count).toLocaleString('en'))"), true);
+  const excludedWords = JSON.parse(await readFile(join(site, 'data', 'all-words.json'), 'utf8')).stopwords;
   const cloudChecks = `(() => {
     const nodes = [...document.querySelectorAll('#cloud-picture text')];
     const boxes = nodes.map(node => node.getBoundingClientRect());
@@ -131,7 +145,7 @@ try {
       sizeRatio: Math.max(...nodes.map(node => parseFloat(node.style.fontSize))) / Math.min(...nodes.map(node => parseFloat(node.style.fontSize))),
       outside: boxes.some(b => b.left < parent.left || b.right > parent.right || b.top < parent.top || b.bottom > parent.bottom),
       overflow: document.documentElement.scrollWidth > innerWidth,
-      forbidden: nodes.some(node => document.getElementById('excluded-words').textContent.split('، ').includes(node.firstChild.textContent)),
+      forbidden: nodes.some(node => ${JSON.stringify(excludedWords)}.includes(node.dataset.sourceWord)),
       fontLoaded: ['Estedad', 'Markazi Text', 'Mikhak', 'Vazirmatn'].every(font => document.fonts.check('600 40px ' + font))
     };
   })()`;
@@ -182,7 +196,7 @@ try {
   for (const slug of ['saadi', 'all', 'khayyam']) {
     await evaluate(`document.getElementById('poet').value = ${JSON.stringify(slug)}; document.getElementById('poet').dispatchEvent(new Event('change'));`);
     const expected = JSON.parse(await readFile(join(site, 'data', `${slug}-words.json`), 'utf8')).top_words[0][0];
-    await until(`document.querySelector('#word-counts td')?.textContent === ${JSON.stringify(expected)} && document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelectorAll('#cloud-picture text').length > 10`);
+    await until(`[...document.querySelectorAll('#cloud-picture text')].some(node => node.dataset.sourceWord === ${JSON.stringify(expected)}) && document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelectorAll('#cloud-picture text').length > 10`);
   }
   await evaluate("document.getElementById('theme-toggle').click()");
   assert.equal(await evaluate('document.documentElement.dataset.theme'), 'dark');
@@ -196,33 +210,23 @@ try {
   assert.equal(painting.intersections, 0, 'Mobile letterforms must not overlap');
   assert.ok(painting.coverage > 0.15, JSON.stringify(painting));
   assert.equal(await evaluate("document.querySelectorAll('#words-panel .cloud-note, #cloud-summary, #words-panel details').length"), 0);
-  await evaluate("document.getElementById('word-data-open').click()");
-  assert.equal(await evaluate("document.getElementById('word-data-dialog').open"), true);
-  assert.equal(await evaluate("document.querySelectorAll('#word-data-dialog tbody tr').length"), 100);
-  assert.equal(await evaluate("document.querySelectorAll('#word-data-dialog th').length"), 2);
-  assert.equal(await evaluate("[...document.querySelectorAll('#word-data-dialog tbody tr')].every(row => row.children.length === 2)"), true);
-  assert.equal(await evaluate("[...document.querySelectorAll('#word-data-dialog details')].every(section => !section.open)"), true);
-  await evaluate("document.querySelector('#word-counts-section summary').click()");
-  assert.equal(await evaluate("document.getElementById('word-counts-section').open && document.querySelector('#word-counts tr').getBoundingClientRect().height > 0"), true);
-  await evaluate("document.querySelector('#excluded-words-section summary').click()");
-  assert.equal(await evaluate("[...document.querySelectorAll('#word-data-dialog details')].every(section => section.open)"), true);
-  await evaluate("document.querySelector('#word-counts-section summary').click()");
-  assert.equal(await evaluate("!document.getElementById('word-counts-section').open && document.getElementById('excluded-words-section').open && document.getElementById('excluded-words').getBoundingClientRect().height > 0"), true);
-  const dialog = await command('Page.captureScreenshot', {format: 'png'});
-  await writeFile(join(tmpdir(), 'ganjoor-word-data-dialog.png'), Buffer.from(dialog.data, 'base64'));
-  await evaluate("document.querySelector('#excluded-words-section summary').click()");
-  assert.equal(await evaluate("[...document.querySelectorAll('#word-data-dialog details')].every(section => !section.open)"), true);
-  await evaluate("document.getElementById('word-data-close').click()");
-  assert.equal(await evaluate("document.getElementById('word-data-dialog').open"), false);
+  assert.equal(await evaluate("document.querySelector('#word-data-dialog, #word-counts-section, #excluded-words-section')"), null);
+  await evaluate("document.getElementById('word-info-open').focus()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('word-info-tooltip')).visibility"), 'visible');
+  assert.equal(await evaluate("document.getElementById('word-info-tooltip').textContent.includes('frequency')"), true);
+  await evaluate("document.getElementById('word-info-open').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.getElementById('word-info-open').blur()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('word-info-tooltip')).visibility"), 'hidden');
   const image = await command('Page.captureScreenshot', {format: 'png'});
   const screenshot = join(tmpdir(), 'ganjoor-word-cloud-mobile.png');
   await writeFile(screenshot, Buffer.from(image.data, 'base64'));
   await evaluate("document.getElementById('letters-tab').click()");
   await until("document.getElementById('graph').contentDocument?.querySelector('svg') && !document.getElementById('letters-panel').hidden");
+  await until(indicatorAligned('.analysis-tabs'));
+  await until(indicatorAligned('#metric'));
   assert.equal(await evaluate("document.getElementById('cloud-language').hidden"), true);
   assert.equal(await evaluate("document.getElementById('chart-title').textContent"), 'Letter precedence');
   assert.equal(await evaluate("document.getElementById('letter-info').hidden"), false);
-  assert.equal(await evaluate("document.getElementById('word-data-open').hidden"), true);
+  assert.equal(await evaluate("document.getElementById('word-info').hidden"), true);
   const infoPosition = await evaluate("(() => { const box = document.getElementById('letter-info-open').getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; })()");
   await command('Input.dispatchMouseEvent', {type: 'mouseMoved', ...infoPosition});
   assert.equal(await evaluate("getComputedStyle(document.getElementById('letter-info-tooltip')).visibility"), 'visible');
@@ -235,6 +239,7 @@ try {
   await evaluate("document.getElementById('letter-info-open').blur()");
   await evaluate("document.querySelector('#metric [data-metric=absolute]').click()");
   await until("document.getElementById('graph').contentDocument?.querySelector('svg')?.getAttribute('data-metric') === 'absolute'");
+  await until(indicatorAligned('#metric'));
   const letters = await command('Page.captureScreenshot', {format: 'png'});
   await writeFile(join(tmpdir(), 'ganjoor-letter-precedence-mobile.png'), Buffer.from(letters.data, 'base64'));
   await evaluate("document.getElementById('words-tab').click()");
@@ -271,6 +276,7 @@ try {
   }
   await command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false});
   await evaluate("document.querySelector('#cloud-language [data-language=en]').click()");
+  await until(indicatorAligned('#cloud-language'));
   await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
   assert.equal(await evaluate("document.querySelector('#cloud-language [data-language=en]').getAttribute('aria-pressed')"), 'true');
   assert.equal(await evaluate("new URLSearchParams(location.search).get('lang')"), 'en');
@@ -298,10 +304,6 @@ try {
   assert.equal(painting.intersections, 0, 'English labels must not overlap');
   const englishDesktop = await command('Page.captureScreenshot', {format: 'png'});
   await writeFile(join(tmpdir(), 'ganjoor-word-cloud-english-desktop.png'), Buffer.from(englishDesktop.data, 'base64'));
-  await evaluate("document.getElementById('word-data-open').click()");
-  assert.equal(await evaluate("document.getElementById('translation-note').hidden"), false);
-  assert.equal(await evaluate("document.querySelectorAll('#word-counts .word-original[lang=fa]').length"), 100);
-  await evaluate("document.getElementById('word-data-close').click()");
   for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     await command('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: width < 600});
     await sleep(400);
@@ -317,8 +319,6 @@ try {
   }
   await evaluate("document.querySelector('#cloud-language [data-language=fa]').click()");
   await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'fa'");
-  assert.equal(await evaluate("document.querySelectorAll('#word-counts .word-original').length"), 0);
-  assert.equal(await evaluate("document.getElementById('translation-note').hidden"), true);
   assert.equal(await evaluate("new URLSearchParams(location.search).get('lang')"), 'fa');
   await command('Page.navigate', {url: `${base}/?poet=hafez&lang=en&theme=light`});
   await until("document.getElementById('cloud-picture').getAttribute('aria-busy') === 'false' && document.querySelector('#cloud-picture > svg')?.getAttribute('lang') === 'en'");
@@ -331,8 +331,70 @@ try {
   await command('Page.navigate', {url: `${base}/?analysis=letters&poet=khayyam&theme=light`});
   await until("document.getElementById('graph').contentDocument?.querySelector('svg') && document.getElementById('letters-tab').getAttribute('aria-selected') === 'true'");
   assert.equal(await evaluate("document.getElementById('chart-title').textContent"), 'Letter precedence');
+  await command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false});
+  await command('Page.navigate', {url: `${base}/?analysis=distinctive&theme=light`});
+  await until("document.querySelectorAll('#distinctive-panel .comparison-card').length === 10");
+  assert.equal(await evaluate("document.getElementById('poet').value"), 'all');
+  assert.equal(await evaluate("document.getElementById('distinctive-tab').getAttribute('aria-selected')"), 'true');
+  assert.equal(await evaluate("[...document.querySelectorAll('#distinctive-panel .comparison-card')].every(card => { const ratios = [...card.querySelectorAll('.comparison-mini-value')].map(node => parseFloat(node.textContent)); return ratios.length === 5 && ratios.every((value, i) => !i || ratios[i - 1] >= value); })"), true);
+  assert.equal(await evaluate("[...document.querySelectorAll('#distinctive-panel .comparison-word')].every(word => !['رو', 'کو', 'همی', 'کن', 'نباشد', 'یکی', 'دو'].includes(word.textContent))"), true);
+  assert.equal(await evaluate("[...document.querySelectorAll('#distinctive-panel .comparison-mini-row')].some(row => row.firstChild.textContent === 'دوست' && row.title.includes('دوستان'))"), true);
+  assert.equal(await evaluate("document.querySelectorAll('#distinctive-panel .comparison-description, #distinctive-panel details').length"), 0);
+  await evaluate("document.getElementById('distinctive-info-open').focus()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('distinctive-info-tooltip')).visibility"), 'visible');
+  assert.equal(await evaluate("document.getElementById('distinctive-info-tooltip').textContent"), 'Nouns and Adjectives, each poet used the Most / Least compared to the other nine.');
+  await evaluate("document.getElementById('distinctive-info-open').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.getElementById('distinctive-info-open').blur()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('distinctive-info-tooltip')).visibility"), 'hidden');
+  const distinctivePreview = await command('Page.captureScreenshot', {format: 'png'});
+  await writeFile(join(tmpdir(), 'ganjoor-distinctive-vocabulary.png'), Buffer.from(distinctivePreview.data, 'base64'));
+  await evaluate("document.querySelector('.comparison-card .comparison-poet').click()");
+  await until("document.querySelectorAll('.distinctive-row').length === 10");
+  assert.equal(await evaluate("(() => { const ratios = [...document.querySelectorAll('.distinctive-row .comparison-value:nth-child(3)')].map(node => parseFloat(node.textContent)); return ratios.length === 10 && ratios.every((value, i) => !i || ratios[i - 1] >= value); })()"), true);
+  assert.equal(await evaluate("document.querySelectorAll('#distinctive-panel h3').length"), 0);
+  assert.equal(await evaluate("document.querySelectorAll('#distinctive-panel .distinctive-gap').length"), 1);
+  assert.equal(await evaluate("document.getElementById('poet').value"), 'hafez');
+  const individualPreview = await command('Page.captureScreenshot', {format: 'png'});
+  await writeFile(join(tmpdir(), 'ganjoor-distinctive-vocabulary-hafez.png'), Buffer.from(individualPreview.data, 'base64'));
+  await evaluate("document.getElementById('similarity-tab').click()");
+  await until("document.querySelectorAll('.similarity-point').length === 10");
+  assert.equal(await evaluate("document.getElementById('poet-control').hidden && !document.getElementById('poet-all-control').hidden"), true);
+  assert.equal(await evaluate("document.getElementById('poet-all').readOnly && document.getElementById('poet-all').disabled && document.getElementById('poet-all').value === 'All'"), true);
+  assert.equal(await evaluate("new URLSearchParams(location.search).get('poet')"), 'all');
+  assert.equal(await evaluate("document.getElementById('similarity-tab').getAttribute('aria-selected')"), 'true');
+  assert.equal(await evaluate("document.getElementById('distinctive-panel').hidden"), true);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-list, .similarity-pair, #similarity-panel .comparison-description, #similarity-panel .comparison-details').length"), 0);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-point title').length"), 0);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-point[aria-pressed=false]').length"), 10);
+  await evaluate("document.querySelector('.similarity-point[data-slug=moulavi] circle').dispatchEvent(new MouseEvent('click', {bubbles: true}))");
+  assert.equal(await evaluate("document.getElementById('poet-all').value"), 'Rumi');
+  assert.equal(await evaluate("document.querySelector('.similarity-point[data-slug=moulavi]').getAttribute('aria-pressed')"), 'true');
+  assert.equal(await evaluate("new URLSearchParams(location.search).get('poet')"), 'moulavi');
+  await evaluate("document.querySelector('.similarity-point[data-slug=moulavi]').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))");
+  assert.equal(await evaluate("document.getElementById('poet-all').value"), 'All');
+  assert.equal(await evaluate("document.getElementById('similarity-info').hidden"), false);
+  await evaluate("document.getElementById('similarity-info-open').focus()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('similarity-info-tooltip')).visibility"), 'visible');
+  assert.equal(await evaluate("document.getElementById('similarity-info-tooltip').textContent.includes('spiritual and Sufi language')"), true);
+  await evaluate("document.getElementById('similarity-info-open').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); document.getElementById('similarity-info-open').blur()");
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('similarity-info-tooltip')).visibility"), 'hidden');
+  const similarityPreview = await command('Page.captureScreenshot', {format: 'png'});
+  await writeFile(join(tmpdir(), 'ganjoor-poet-similarity.png'), Buffer.from(similarityPreview.data, 'base64'));
+  assert.equal(await evaluate("document.querySelectorAll('.analysis-tabs [role=tab]').length"), 4);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-axis').length"), 4);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.similarity-axis')].map(axis => axis.firstChild.textContent)"), ['Epic', 'Lyrical', 'Reason & inquiry', 'Mysticism']);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-tick').length"), 0);
+  assert.equal(await evaluate("document.querySelectorAll('.similarity-grid').length"), 10);
+  await evaluate("document.getElementById('distinctive-tab').click()");
+  await until("!document.getElementById('distinctive-panel').hidden && document.querySelectorAll('.distinctive-row').length === 10");
+  assert.equal(await evaluate("document.getElementById('poet').value"), 'hafez');
+  await command('Page.navigate', {url: `${base}/?analysis=similarity&poet=khayyam&theme=dark`});
+  await until("document.querySelectorAll('.similarity-point').length === 10");
+  assert.equal(await evaluate("new URLSearchParams(location.search).get('poet')"), 'khayyam');
+  assert.equal(await evaluate("document.getElementById('poet-all').value"), 'Khayyam');
+  await command('Emulation.setDeviceMetricsOverride', {width: 320, height: 568, deviceScaleFactor: 1, mobile: true});
+  assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
   assert.deepEqual(errors, [], 'No browser runtime errors');
-  console.log(`Browser checks passed: All/Word cloud/EN defaults, FA/EN switching and translations across all poet selections, bilingual counts, desktop/mobile packing, blog favicon and credits, themes, and letter precedence. Screenshot: ${screenshot}`);
+  console.log(`Browser checks passed: word clouds, letter precedence, themes, and both poet comparisons. Screenshot: ${screenshot}`);
 } finally {
   releaseWordResponse();
   socket?.close();

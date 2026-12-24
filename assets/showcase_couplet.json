@@ -1,0 +1,72 @@
+[
+  {
+    "poet_slug": "hafez",
+    "poet_name": "Hafez",
+    "persian": ["در ازل پرتو حسنت ز تجلی دم زد", "عشق پیدا شد و آتش به همه عالم زد"],
+    "english": ["At eternity’s dawn, the radiance of your beauty burst forth;", "Love came into being and set the universe ablaze."],
+    "source_url": "https://ganjoor.net/hafez/ghazal/sh152"
+  },
+  {
+    "poet_slug": "saadi",
+    "poet_name": "Saadi",
+    "persian": ["بنی آدم اعضای یکدیگرند", "که در آفرینش ز یک گوهرند"],
+    "english": ["Human beings are limbs of one body,", "Created from a single essence."],
+    "source_url": "https://ganjoor.net/saadi/golestan/gbab1/sh10"
+  },
+  {
+    "poet_slug": "moulavi",
+    "poet_name": "Rumi",
+    "persian": ["بشنو این نی چون شکایت می‌کند", "از جدایی‌ها حکایت می‌کند"],
+    "english": ["Listen to the reed as it laments,", "Telling its tale of separation."],
+    "source_url": "https://ganjoor.net/moulavi/masnavi/daftar1/sh1"
+  },
+  {
+    "poet_slug": "ferdousi",
+    "poet_name": "Ferdowsi",
+    "persian": ["توانا بود هر که دانا بود", "ز دانش دل پیر برنا بود"],
+    "english": ["Whoever is wise is mighty;", "Through knowledge, an old heart grows young."],
+    "source_url": "https://ganjoor.net/ferdousi/shahname/aghaz/sh1"
+  },
+  {
+    "poet_slug": "khayyam",
+    "poet_name": "Khayyam",
+    "persian": ["این قافلهٔ عمر عجب می‌گذرد", "دریاب دمی که با طرب می‌گذرد"],
+    "english": ["How swiftly the caravan of life passes by;", "Cherish the moment that passes in joy."],
+    "source_url": "https://ganjoor.net/khayyam/robaee/sh66"
+  },
+  {
+    "poet_slug": "nezami",
+    "poet_name": "Nezami",
+    "persian": ["در نومیدی بسی امید است", "پایان شب سیه سپید است"],
+    "english": ["Even in despair lies much hope;", "The dark night ends in dawn."],
+    "source_url": "https://ganjoor.net/nezami/5ganj/leyli-majnoon/sh17"
+  },
+  {
+    "poet_slug": "attar",
+    "poet_name": "Attar",
+    "persian": ["چون نگه کردند آن سی مرغ زود", "بی‌شک این سی مرغ آن سیمرغ بود"],
+    "english": ["When those thirty birds looked,", "They discovered that they themselves were the Simurgh."],
+    "source_url": "https://ganjoor.net/attar/manteghotteyr/30-morgh/sh4"
+  },
+  {
+    "poet_slug": "sanaee",
+    "poet_name": "Sanai",
+    "persian": ["چو علم آموختی از حرص آن گه ترس کاندر شب", "چو دزدی با چراغ آید گزیده‌تر برد کالا"],
+    "english": ["When you acquire knowledge, beware of greed;", "For a thief carrying a lantern steals the choicest goods."],
+    "source_url": "https://ganjoor.net/sanaee/divans/ghaside-sanaee/sh7"
+  },
+  {
+    "poet_slug": "naserkhosro",
+    "poet_name": "Naser Khosrow",
+    "persian": ["درخت تو گر بار دانش بگیرد", "به زیر آوری چرخ نیلوفری را"],
+    "english": ["If your tree bears the fruit of knowledge,", "The azure heavens shall be beneath your feet."],
+    "source_url": "https://ganjoor.net/naserkhosro/divann/ghaside-naser/sh6"
+  },
+  {
+    "poet_slug": "parvin",
+    "poet_name": "Parvin Etesami",
+    "persian": ["گفت: مستی، زان سبب افتان و خیزان می‌روی", "گفت: جرم راه رفتن نیست، ره هموار نیست"],
+    "english": ["“You stagger because you are drunk,” he said.", "“Walking is no crime; the road is uneven,” came the reply."],
+    "source_url": "https://ganjoor.net/parvin/divanp/mtm/sh142"
+  }
+]

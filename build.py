@@ -9,10 +9,11 @@ import shutil
 from pathlib import Path
 
 from analyze import DEFAULT_RESULTS_DIR, FEATURED_POETS, FONT_FILES, POET_NAMES, catalog_entry, render_analysis
+from poet_vocabulary import RESULT_FILENAME
 
 PROJECT_DIR = Path(__file__).resolve().parent
 CLOUD_ASSETS = ("Estedad-Variable.woff2", "Estedad-OFL.txt", "Mikhak-Variable.woff2", "Mikhak-OFL.txt", "MarkaziText-Variable.ttf", "MarkaziText-OFL.txt")
-SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg")
+SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg", "poet-vocabulary.js", "poet-vocabulary.css", "showcase_couplet.json")
 
 
 def featured_catalog(catalog: dict) -> dict:
@@ -44,6 +45,18 @@ def build_site(results_dir: Path = DEFAULT_RESULTS_DIR, output_dir: Path = PROJE
         if "word_cloud" not in analysis:
             raise ValueError(f"Missing word frequencies in {path}; regenerate with analyze.py")
         analyses[slug] = analysis
+    comparison_path = results_dir / RESULT_FILENAME
+    if not comparison_path.is_file():
+        comparison_path = results_dir / "comparisons.json"
+    comparison_available = False
+    similarity_available = False
+    if comparison_path.is_file():
+        comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+        comparison_available = ([poet["slug"] for poet in comparison["poets"]] == list(FEATURED_POETS)
+                                and comparison["snapshot_date"] == analyses[None]["summary"].get("manifest_generated_at_utc")
+                                and all(poet["source_verses"] == analyses[poet["slug"]]["summary"]["verses_read"] for poet in comparison["poets"])
+                                and all(comparison["stopwords"] == analysis["word_cloud"]["stopwords"] for analysis in analyses.values()))
+        similarity_available = comparison_available and "thematic" in comparison
     translations = json.loads((PROJECT_DIR / "assets/word-translations.en.json").read_text(encoding="utf-8"))
     missing = {word for analysis in analyses.values() for word, _ in analysis["word_cloud"]["top_words"][:180]
                if not isinstance(translations.get(word), str) or not translations[word].strip()}
@@ -62,6 +75,8 @@ def build_site(results_dir: Path = DEFAULT_RESULTS_DIR, output_dir: Path = PROJE
     shutil.copyfile(PROJECT_DIR / "index.html", output_dir / "index.html")
     for asset in assets:
         shutil.copyfile(asset, output_dir / "assets" / asset.name)
+    if comparison_available:
+        shutil.copyfile(comparison_path, output_dir / "data" / RESULT_FILENAME)
     for slug, analysis in analyses.items():
         (output_dir / "data" / f"{slug or 'all'}-words.json").write_text(json.dumps(analysis["word_cloud"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         render_analysis(analysis, output_dir / "graphs" / f"{slug or 'all'}.svg", compact=True, font_url_prefix="../assets/")
@@ -69,6 +84,8 @@ def build_site(results_dir: Path = DEFAULT_RESULTS_DIR, output_dir: Path = PROJE
     catalog = featured_catalog({
         "schema_version": 1,
         "snapshot_date": analyses[None]["summary"].get("manifest_generated_at_utc"),
+        "comparison_available": comparison_available,
+        "similarity_available": similarity_available,
         "scopes": [catalog_entry(analysis) for analysis in analyses.values()],
     })
     (output_dir / "data" / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -82,7 +82,7 @@ def read_json_object(path: Path, *, optional: bool = False) -> dict:
     return value
 
 
-def verse_texts(path: Path) -> Iterable[str]:
+def verse_records(path: Path) -> Iterable[dict]:
     poem = read_json_object(path)
     if "Verses" not in poem and path.name in {"poet.json", "_cat.json"}:
         return
@@ -92,6 +92,11 @@ def verse_texts(path: Path) -> Iterable[str]:
     for index, verse in enumerate(verses, 1):
         if not isinstance(verse, dict) or not isinstance(verse.get("Text"), str):
             raise ValueError(f"Expected a Text string in verse {index} of {path}")
+        yield verse
+
+
+def verse_texts(path: Path) -> Iterable[str]:
+    for verse in verse_records(path):
         yield verse["Text"]
 
 

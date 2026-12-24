@@ -1,0 +1,39 @@
+.comparison-icon { width: 28px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.comparison-panel { overflow: auto; padding: 0 4px 16px; font-variant-numeric: tabular-nums; scrollbar-color: var(--line) transparent; }
+.comparison-description { text-align: center; max-width: 76ch; margin: 0 auto 15px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+.comparison-card { min-width: 0; padding: 12px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); }
+.comparison-card h3 { margin: 0 0 3px; font-size: 16px; font-family: var(--heading-font); }
+.comparison-poet { padding: 0; color: var(--accent); background: transparent; border: 0; font-size: 16px; font-weight: 700; text-align: left; border-radius: 3px; }
+.comparison-poet:hover { text-decoration: underline; background: transparent; }
+.comparison-meta { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.comparison-word { font: 600 18px/1.45 var(--persian-font); text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.comparison-mini-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.comparison-mini-value { font-size: 13px; text-align: right; color: var(--muted); white-space: nowrap; }
+.comparison-chart { width: min(100%, 940px); margin: 0 auto; }
+.comparison-row, .comparison-axis, .distinctive-gap { display: grid; grid-template-columns: minmax(68px, 100px) minmax(0, 1fr) 76px 95px; gap: 8px; align-items: center; }
+.comparison-row { min-height: 34px; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.distinctive-gap { min-height: 22px; color: var(--muted); }
+.distinctive-gap::before { content: '⋮'; grid-column: 2; justify-self: center; font-size: 18px; line-height: 1; }
+.comparison-axis { color: var(--muted); text-align: right; font-size: 12px; }
+.comparison-axis-labels { display: flex; justify-content: space-between; }
+.comparison-track { height: 15px; position: relative; border-radius: 3px; background: color-mix(in srgb, var(--line) 35%, transparent); }
+.comparison-track.diverging::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px solid var(--muted); }
+.comparison-bar { position: absolute; height: 100%; background: var(--accent); border-radius: 2px; }
+.comparison-bar.negative { background: var(--cloud-gold); }
+.comparison-value { font-size: 13px; text-align: right; white-space: nowrap; }
+.comparison-empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+.similarity-plot { width: min(100%, 1000px, max(520px, calc((100dvh - 200px) * 1.53))); margin: auto; overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-soft); }
+.similarity-plot svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.similarity-point { cursor: pointer; }
+.similarity-point circle { stroke: var(--accent); fill: var(--accent-soft); stroke-width: 2; }
+.similarity-point.selected circle { fill: var(--accent); }
+.similarity-point:focus-visible circle { stroke-width: 3; }
+.similarity-point text { font: 14px var(--body-font); fill: var(--ink); }
+.similarity-point line { stroke: var(--muted); stroke-width: .8; opacity: .6; }
+.similarity-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 5; }
+.similarity-zero { stroke: var(--muted); stroke-dasharray: none; opacity: .7; }
+.similarity-axis { fill: var(--ink); font: 500 14px var(--body-font); }
+@media (max-width: 800px) { .comparison-row, .comparison-axis, .distinctive-gap { grid-template-columns: minmax(55px, 76px) minmax(0, 1fr) 60px 66px; gap: 5px; } .comparison-word { font-size: 16px; } }
+@media (max-width: 400px) { .header-controls { gap: 5px; } .analysis-tabs button { padding: 6px; } .blog-link-group { padding-right: 6px; } .comparison-value { font-size: 12px; } }
+@media (max-width: 360px) { #blog-link { font-size: 0; gap: 0; } }

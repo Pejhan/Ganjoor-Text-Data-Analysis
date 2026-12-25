@@ -13,7 +13,8 @@ from poet_vocabulary import RESULT_FILENAME
 
 PROJECT_DIR = Path(__file__).resolve().parent
 CLOUD_ASSETS = ("Estedad-Variable.woff2", "Estedad-OFL.txt", "Mikhak-Variable.woff2", "Mikhak-OFL.txt", "MarkaziText-Variable.ttf", "MarkaziText-OFL.txt")
-SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "localization.js", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg", "github-favicon.svg", "linkedin-favicon.ico", "beit-favicon.png", "poet-vocabulary.js", "poet-vocabulary.css", "showcase_couplet.json")
+SHOWCASE_ASSETS = ("NotoNastaliqUrdu-Variable.ttf", "NotoNastaliqUrdu-OFL.txt", "CormorantGaramond-Italic-Variable.ttf", "CormorantGaramond-OFL.txt", "showcase_couplet.json")
+SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, *SHOWCASE_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "localization.js", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg", "github-favicon.svg", "linkedin-favicon.ico", "beit-favicon.png", "poet-vocabulary.js", "poet-vocabulary.css")
 
 
 def featured_catalog(catalog: dict) -> dict:

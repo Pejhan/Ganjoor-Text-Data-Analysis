@@ -50,20 +50,58 @@
     .scope-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title controls' 'description controls'; align-items: center; gap: 3px 12px; }
     #chart-title { grid-area: title; align-self: end; margin: 0; font-size: 20px; line-height: 1.35; }
     #chart-description { grid-area: description; align-self: start; margin: 0; max-width: 80ch; color: var(--muted); font-size: 13px; line-height: 1.4; }
-    .chart-controls { grid-area: controls; display: flex; align-items: center; gap: 12px; }
+    .chart-controls { grid-area: controls; display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .chart-controls:not(:has(> :not([hidden]))) { display: none; }
     .segmented-toggle, .analysis-tabs { position: relative; isolation: isolate; display: flex; align-items: center; padding: 2px; border: 1px solid var(--accent); border-radius: var(--radius-pill); }
     .segmented-toggle[data-indicator-ready]::before, .analysis-tabs[data-indicator-ready]::before { content: ''; position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 0; width: var(--indicator-width); transform: translateX(var(--indicator-x)); border-radius: var(--radius-pill); background: var(--accent-soft); pointer-events: none; transition: transform 220ms cubic-bezier(.2,.8,.2,1), width 220ms cubic-bezier(.2,.8,.2,1); }
     .segmented-toggle button, .analysis-tabs button { position: relative; z-index: 1; }
     .segmented-toggle button { flex: 1; min-width: 36px; padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .segmented-toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
     .segmented-toggle[data-indicator-ready] button[aria-pressed="true"], .analysis-tabs[data-indicator-ready] button[aria-selected="true"] { background: transparent; }
-    label { display: flex; align-items: center; gap: 12px; font-weight: 700; }
-    select { appearance: none; color: var(--ink); background-color: var(--paper); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%23147a72' stroke-width='2'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; border: 1px solid var(--line); border-radius: var(--radius-soft); font: inherit; padding: 7px 38px 7px 12px; min-width: 176px; }
-    .poet-readonly { color: var(--muted); background: color-mix(in srgb, var(--line) 28%, var(--paper)); border: 1px solid var(--line); border-radius: var(--radius-soft); font: inherit; padding: 7px 12px; width: 176px; min-width: 0; max-width: 100%; cursor: default; opacity: 1; }
-    :root[data-theme="dark"] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%2365c7bb' stroke-width='2'/%3E%3C/svg%3E"); }
-    select:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-hover); outline-offset: 3px; }
+    .poet-control { display: flex; align-items: center; min-width: 0; }
+    .poet-list { --poet-fade-direction: to right; --poet-start-fade: 14px; --poet-end-fade: 18px; display: flex; align-items: center; gap: 4px; min-width: 0; width: min(360px, 34vw); height: 42px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    .poet-list::-webkit-scrollbar { display: none; }
+    :root[dir="rtl"] .chart-controls .poet-list { --poet-fade-direction: to left; }
+    .poet-list[data-more-end] { mask-image: linear-gradient(var(--poet-fade-direction), #000 calc(100% - var(--poet-end-fade)), transparent); }
+    .poet-list[data-more-start] { mask-image: linear-gradient(var(--poet-fade-direction), transparent, #000 var(--poet-start-fade)); }
+    .poet-list[data-more-start][data-more-end] { mask-image: linear-gradient(var(--poet-fade-direction), transparent, #000 var(--poet-start-fade), #000 calc(100% - var(--poet-end-fade)), transparent); }
+    .poet-list button { flex: 0 0 auto; height: 42px; padding: 3px 8px; white-space: nowrap; border: 0; border-radius: 4px; font-size: clamp(16px, 1.35vw, 19px); line-height: 1.2; color: var(--muted); background: transparent; scroll-margin: 12px; transition: color 220ms ease, font-size 260ms ease, font-weight 260ms ease; }
+    .poet-list button:hover { color: var(--accent); }
+    .poet-list button[aria-pressed="true"] { color: var(--accent); font-size: clamp(19px, 1.65vw, 23px); font-weight: 700; }
+    .poet-list button:focus-visible { outline-offset: -2px; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent-hover); outline-offset: 3px; }
     .workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-    .diagram { grid-row: 1; min-width: 0; min-height: 0; margin: 0; }
+    .diagram { grid-row: 1; grid-column: 1; min-width: 0; min-height: 0; margin: 0; }
+    .workspace[data-showcase-placement="side"] { grid-template-columns: minmax(0, 1fr) clamp(220px, 28%, 340px); gap: 12px; }
+    .workspace[data-showcase-placement="below"] { grid-template-rows: minmax(0, 1fr) clamp(140px, 25%, 172px); gap: 6px; }
+    .workspace[data-showcase-placement="compact"] { grid-template-rows: minmax(0, 1fr) 30px; gap: 6px; }
+    .showcase-sidebar { min-width: 0; min-height: 0; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); }
+    .showcase-sidebar:has(> .poet-control:not([hidden])) { grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+    .showcase-sidebar .poet-control { display: grid; gap: 4px; }
+    .showcase-sidebar .poet-list { --poet-fade-direction: to bottom; --poet-start-fade: 8px; --poet-end-fade: 7px; width: 100%; height: 189px; flex-direction: column; gap: 0; align-items: stretch; overflow-x: hidden; overflow-y: auto; }
+    .showcase-sidebar .poet-list button { text-align: start; }
+    .showcase-couplet { min-width: 0; min-height: 0; display: grid; align-content: safe center; text-align: center; overflow: auto; scrollbar-color: var(--line) transparent; }
+    .showcase-couplet > summary { display: none; }
+    .showcase-content { width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px; }
+    .showcase-lines { margin: 0; color: var(--accent); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .showcase-lines[lang="fa"] { font: 400 clamp(22px, 2.2vw, 29px)/2.05 "Noto Nastaliq Urdu", var(--persian-font); }
+    .showcase-lines[lang="en"] { font: italic 500 clamp(23px, 2.5vw, 31px)/1.3 "Cormorant Garamond", Georgia, serif; }
+    .showcase-lines span { display: block; max-width: 100%; text-wrap: balance; }
+    .showcase-attribution { margin: 4px 0 0; text-align: end; color: var(--muted); }
+    .showcase-attribution[lang="en"] { font: italic 500 18px/1.35 "Cormorant Garamond", Georgia, serif; }
+    .showcase-attribution[lang="fa"] { font: 400 16px/1.8 "Noto Nastaliq Urdu", var(--persian-font); }
+    .workspace[data-showcase-placement="side"] .showcase-sidebar { grid-area: 1 / 2; border-inline-start: 1px solid var(--line); padding-inline-start: 12px; }
+    .workspace[data-showcase-placement="side"] .showcase-lines[lang="fa"] { font-size: clamp(18px, min(2.2vw, 4dvh), 29px); }
+    .workspace[data-showcase-placement="side"] .showcase-lines[lang="en"] { font-size: clamp(20px, min(2.1vw, 5dvh), 27px); }
+    .workspace[data-showcase-placement="below"] .showcase-sidebar, .workspace[data-showcase-placement="compact"] .showcase-sidebar { grid-area: 2 / 1; border-top: 1px solid var(--line); }
+    .workspace[data-showcase-placement="below"] .showcase-content { padding: 3px 8px 0; }
+    .workspace[data-showcase-placement="compact"] .showcase-couplet { display: block; position: absolute; inset-inline: 0; bottom: 0; z-index: 3; background: var(--paper); max-height: min(44dvh, 230px); }
+    .workspace[data-showcase-placement="compact"] .showcase-couplet[open] { border: 1px solid var(--line); border-radius: var(--radius-soft); }
+    .workspace[data-showcase-placement="compact"] .showcase-couplet > summary { display: list-item; padding: 2px 6px; color: var(--accent); font-size: 13px; cursor: pointer; }
+    .workspace[data-showcase-placement="compact"] .showcase-content { padding: 2px 8px 6px; }
+    .diagram, .showcase-content { transition: opacity 170ms ease; }
+    .workspace[data-selection-transition="out"] .diagram, .workspace[data-selection-transition="out"] .showcase-content { opacity: 0; }
+    #error { grid-row: 1; grid-column: 1; align-self: start; z-index: 1; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     #error { margin: 0; color: var(--ink); font-size: 14px; }
     iframe { display: block; border: 0; width: 100%; height: 100%; min-height: 0; min-width: 0; background: transparent; }
@@ -108,13 +146,12 @@
     .cloud-color-1 { fill: var(--cloud-blue); }
     .cloud-color-2 { fill: var(--cloud-gold); }
     :root[lang="fa"] { --body-font: var(--persian-font); --heading-font: var(--persian-font); }
-    :root[dir="rtl"] select { background-position: left 14px center; padding: 7px 12px 7px 38px; }
     :root[dir="rtl"] .scope-controls { text-align: right; }
     .comparison-chart, .comparison-mini-words, .similarity-plot { direction: ltr; }
     [hidden] { display: none !important; }
-    @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } .title-heading { font-size: 20px; } .header-controls { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .scope-controls { grid-template-areas: 'title controls' 'description description'; align-items: center; gap: 4px 8px; } #chart-title { align-self: center; font-size: 16px; } #chart-description { font-size: 12px; } .chart-controls { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 136px; } .poet-control { order: -1; } label { min-width: 0; } .control-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } select { width: 100%; min-width: 0; padding-left: 10px; padding-right: 30px; background-position: right 10px center; } dialog { padding: 16px; } :root[dir="rtl"] select { background-position: left 10px center; padding-left: 30px; padding-right: 10px; } }
-    @media (max-height: 450px) and (min-width: 601px) { main { padding: 6px 16px; gap: 4px; } header { padding-bottom: 6px; } .title-heading { font-size: 20px; } select { padding-top: 3px; padding-bottom: 3px; } }
-    @media (prefers-reduced-motion: reduce) { body { transition: none; } .cloud-loader-runner { animation: cloud-travel 4s linear infinite; } .segmented-toggle[data-indicator-ready]::before, .analysis-tabs[data-indicator-ready]::before { transition: none; } }
+    @media (max-width: 800px) { main { padding: 10px 12px 8px; gap: 6px; } header { flex-wrap: wrap; gap: 8px; padding-bottom: 8px; } .title-heading { font-size: 20px; } .header-controls { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .scope-controls { grid-template-areas: 'title controls' 'description description'; align-items: center; gap: 4px 8px; } #chart-title { align-self: center; font-size: 16px; } #chart-description { font-size: 12px; } .chart-controls { flex-direction: column; align-items: stretch; gap: 5px; width: min(196px, 47vw); } .chart-controls .poet-control { order: -1; } .chart-controls .poet-list { width: 100%; } dialog { padding: 16px; } }
+    @media (max-height: 450px) and (min-width: 601px) { main { padding: 6px 16px; gap: 4px; } header { padding-bottom: 6px; } .title-heading { font-size: 20px; } }
+    @media (prefers-reduced-motion: reduce) { body, .diagram, .showcase-content, .poet-list button { transition: none; } .cloud-loader-runner { animation: cloud-travel 4s linear infinite; } .segmented-toggle[data-indicator-ready]::before, .analysis-tabs[data-indicator-ready]::before { transition: none; } }
   </style>
   <link rel="stylesheet" href="assets/poet-vocabulary.css">
 </head>
@@ -161,17 +198,14 @@
     <div class="scope-controls">
       <h2 id="chart-title">Word cloud</h2>
       <p id="chart-description">Explore the most frequently used words in the selected poetry. Word size represents frequency after common words are filtered out.</p>
-      <div class="chart-controls">
+      <div class="chart-controls" id="chart-controls">
         <div id="metric" class="segmented-toggle metric-control" role="group" aria-label="Relation measure" hidden>
           <button type="button" data-metric="relative" aria-pressed="true" disabled>Relative</button>
           <button type="button" data-metric="absolute" aria-pressed="false" disabled>Absolute</button>
         </div>
-        <label id="poet-control" for="poet" class="poet-control"><span class="control-name">Poet</span>
-          <select id="poet" disabled><option>Loading poets…</option></select>
-        </label>
-        <label id="poet-all-control" for="poet-all" class="poet-control" hidden><span class="control-name">Poet</span>
-          <input id="poet-all" class="poet-readonly" type="text" value="All" readonly disabled tabindex="-1">
-        </label>
+        <div id="poet-control" class="poet-control">
+          <div class="poet-list" id="poet-list" role="group" aria-label="Poets"><span>Loading poets…</span></div>
+        </div>
       </div>
     </div>
     <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
@@ -184,6 +218,15 @@
       </section>
       <section class="diagram comparison-panel" id="distinctive-panel" role="tabpanel" aria-labelledby="distinctive-tab" tabindex="0" hidden></section>
       <section class="diagram comparison-panel" id="similarity-panel" role="tabpanel" aria-labelledby="similarity-tab" tabindex="0" hidden></section>
+      <div class="showcase-sidebar" id="showcase-sidebar">
+        <details class="showcase-couplet" id="showcase-couplet" hidden open>
+          <summary id="showcase-summary">Showcase couplet</summary>
+          <figure class="showcase-content">
+            <blockquote class="showcase-lines" id="showcase-lines"></blockquote>
+            <figcaption class="showcase-attribution" id="showcase-attribution"></figcaption>
+          </figure>
+        </details>
+      </div>
       <p id="error" role="alert" hidden></p>
     </section>
   </main>
@@ -213,6 +256,8 @@
         <li><a href="https://github.com/aminabedi68/Mikhak" target="_blank" rel="noopener noreferrer"><img class="credits-icon" src="assets/github-favicon.svg" alt="" width="16" height="16"><span>Mikhak</span></a></li>
         <li><a href="https://github.com/BornaIz/markazitext" target="_blank" rel="noopener noreferrer"><img class="credits-icon" src="assets/github-favicon.svg" alt="" width="16" height="16"><span>Markazi Text</span></a></li>
         <li><a href="https://github.com/rastikerdar/vazirmatn" target="_blank" rel="noopener noreferrer"><img class="credits-icon" src="assets/github-favicon.svg" alt="" width="16" height="16"><span>Vazirmatn</span></a></li>
+        <li><a href="https://github.com/notofonts/nastaliq" target="_blank" rel="noopener noreferrer"><img class="credits-icon" src="assets/github-favicon.svg" alt="" width="16" height="16"><span>Noto Nastaliq Urdu</span></a></li>
+        <li><a href="https://github.com/CatharsisFonts/Cormorant" target="_blank" rel="noopener noreferrer"><img class="credits-icon" src="assets/github-favicon.svg" alt="" width="16" height="16"><span>Cormorant Garamond</span></a></li>
       </ul>
     </section>
     <section class="credits-group" aria-labelledby="inspiration-credit">
@@ -245,7 +290,9 @@
       indicatorResizeObserver.observe(toggle);
       for (const button of toggle.querySelectorAll('button')) indicatorResizeObserver.observe(button);
     }
-    const poet = document.getElementById('poet');
+    const poetControl = document.getElementById('poet-control');
+    const poetList = document.getElementById('poet-list');
+    const chartControls = document.getElementById('chart-controls');
     const metricToggle = document.getElementById('metric');
     let metric = new URLSearchParams(location.search).get('metric') === 'absolute' ? 'absolute' : 'relative';
     function updateMetricButtons() {
@@ -277,14 +324,121 @@
     const tr = (en, fa) => pageLanguage === 'fa' ? fa : en;
     const scopeName = scope => GanjoorLocale.poetName(scope?.poet_slug || 'all', scope?.scope_name || 'All', pageLanguage);
     GanjoorLocale.applyPage(pageLanguage);
-    poet.options[0].textContent = tr('Loading poets…', 'در حال بارگیری شاعران…');
+    poetList.firstElementChild.textContent = tr('Loading poets…', 'در حال بارگیری شاعران…');
     updateLanguageButton();
     const requestedView = new URLSearchParams(location.search).get('analysis');
     let analysisView = ['letters', ...comparisonModes].includes(requestedView) ? requestedView : 'words';
-    let similaritySelection = 'all';
-    const similarityPoet = document.getElementById('poet-all');
+    let selectedPoet = 'all';
+    const workspace = document.querySelector('.workspace');
+    const showcaseSidebar = document.getElementById('showcase-sidebar');
+    const showcase = document.getElementById('showcase-couplet');
+    const showcaseLines = document.getElementById('showcase-lines');
+    const showcaseAttribution = document.getElementById('showcase-attribution');
+    let showcaseData;
+    let showcaseLoading;
+    let showcaseVersion = 0;
+    let quoteReveal;
+    function hideShowcase() {
+      quoteReveal?.cancel();
+      showcase.hidden = true;
+      if (workspace.dataset.showcasePlacement === 'compact') showcase.open = false;
+    }
+    function fitShowcaseLines() {
+      showcaseLines.style.removeProperty('font-size');
+      if (showcase.hidden || !showcase.open || showcaseLines.lang !== 'fa') return;
+      const width = showcaseLines.clientWidth;
+      if (!width) return;
+      const size = parseFloat(getComputedStyle(showcaseLines).fontSize);
+      for (const verse of showcaseLines.children) verse.style.whiteSpace = 'nowrap';
+      const longest = Math.max(...[...showcaseLines.children].map(verse => verse.scrollWidth));
+      if (longest > width) showcaseLines.style.fontSize = `${Math.max(18, size * width / longest * .97)}px`;
+      for (const verse of showcaseLines.children) verse.style.removeProperty('white-space');
+    }
+    function layoutShowcase() {
+      const width = workspace.clientWidth;
+      const height = document.documentElement.clientHeight;
+      const sideWidth = Math.min(340, Math.max(220, width * .28));
+      const chartWidth = width - sideWidth - 12;
+      const sideFits = width >= 760 && height >= 390 && chartWidth >= Math.max(420, Math.min(height * .7, 650));
+      let placement = 'compact';
+      if (analysisView === 'distinctive') {
+        if (height >= (width < 650 ? 850 : 700)) placement = 'below';
+        else if (width >= 1000 && height >= 520) placement = 'side';
+      } else if (sideFits) {
+        placement = 'side';
+      } else if (height >= 780) {
+        placement = 'below';
+      }
+      if (workspace.dataset.showcasePlacement !== placement) {
+        workspace.dataset.showcasePlacement = placement;
+        showcase.open = placement !== 'compact';
+      }
+      poetControl.hidden = analysisView === 'similarity';
+      const verticalList = !poetControl.hidden && placement === 'side' && width >= 930 && height >= 650;
+      const listParent = verticalList ? showcaseSidebar : chartControls;
+      if (poetControl.parentElement !== listParent) {
+        const focused = poetControl.contains(document.activeElement) ? document.activeElement : null;
+        if (verticalList) listParent.prepend(poetControl);
+        else listParent.append(poetControl);
+        if (focused) focused.focus({preventScroll: true});
+        scrollSelectedPoet();
+      }
+      updatePoetOverflow();
+      fitShowcaseLines();
+    }
+    new ResizeObserver(layoutShowcase).observe(workspace);
+    showcase.addEventListener('toggle', fitShowcaseLines);
+    async function updateShowcase(slug) {
+      const version = ++showcaseVersion;
+      if (!slug || slug === 'all') {
+        hideShowcase();
+        return;
+      }
+      try {
+        const data = showcaseData ||= await (showcaseLoading ||= fetch('assets/showcase_couplet.json').then(response => {
+          if (!response.ok) throw new Error('Showcase couplets unavailable');
+          return response.json();
+        }).catch(error => { showcaseLoading = null; throw error; }));
+        if (version !== showcaseVersion) return;
+        const couplet = data.find(entry => entry.poet_slug === slug);
+        if (!couplet) {
+          hideShowcase();
+          return;
+        }
+        showcaseLines.lang = pageLanguage;
+        showcaseLines.dir = pageLanguage === 'fa' ? 'rtl' : 'ltr';
+        const lines = pageLanguage === 'fa' ? couplet.persian : couplet.english;
+        showcaseLines.replaceChildren(...lines.map(line => {
+          const text = document.createElement('span');
+          text.textContent = line;
+          return text;
+        }));
+        document.getElementById('showcase-summary').textContent = tr('Showcase couplet', 'بیت برگزیده');
+        showcaseAttribution.lang = pageLanguage;
+        showcaseAttribution.dir = showcaseLines.dir;
+        showcaseAttribution.textContent = `— ${GanjoorLocale.poetName(couplet.poet_slug, couplet.poet_name, pageLanguage)}`;
+        const wasHidden = showcase.hidden;
+        showcase.hidden = false;
+        layoutShowcase();
+        if (wasHidden && !reducedMotion.matches) quoteReveal = showcase.querySelector('.showcase-content').animate([{opacity: 0}, {opacity: 1}], {duration: 240, easing: 'ease-out'});
+        if (pageLanguage === 'fa') document.fonts.load('400 24px "Noto Nastaliq Urdu"').then(() => {
+          if (version === showcaseVersion) fitShowcaseLines();
+        }).catch(() => {});
+      } catch (failure) {
+        if (version === showcaseVersion) hideShowcase();
+      }
+    }
     let cloudData = null;
     let selectionVersion = 0;
+    let selectionTimer;
+    let revealVersion;
+    let chartReveal;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    function revealChart(panel, version) {
+      if (revealVersion !== version || workspace.dataset.selectionTransition === 'out') return;
+      revealVersion = null;
+      if (!reducedMotion.matches) chartReveal = panel.animate([{opacity: 0}, {opacity: 1}], {duration: 240, easing: 'ease-out'});
+    }
     async function drawCloud() {
       if (analysisView !== 'words' || !cloudData) return;
       const data = cloudData;
@@ -298,6 +452,7 @@
       else picture.textContent = tr('No words remain after filtering.', 'پس از پالایش، واژه‌ای باقی نمانده است.');
       picture.setAttribute('aria-busy', 'false');
       status.textContent = data.retained_token_count ? tr(`Word cloud ready for ${scopeName(currentScope)}.`, `ابر واژهٔ ${scopeName(currentScope)} آماده است.`) : tr('No words remain after filtering.', 'پس از پالایش، واژه‌ای باقی نمانده است.');
+      revealChart(wordPanel, version);
     }
     let resizeTimer;
     new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCloud, 100); }).observe(picture);
@@ -371,16 +526,64 @@
     const analysisDescriptions = {
       words: ['Explore the most frequently used words in the selected poetry. Word size represents frequency after common words are filtered out.', 'پرتکرارترین واژه‌های شعر انتخاب‌شده را بررسی کنید. اندازهٔ واژه نشان‌دهندهٔ فراوانی آن پس از حذف واژه‌های رایج است.'],
       letters: ['Arrows show which letter most often follows each letter within a word. Thickness shows probability or count.', 'پیکان‌ها نشان می‌دهند کدام حرف بیشتر از همه پس از هر حرف درون واژه می‌آید. ضخامت پیکان نشان‌دهندهٔ احتمال یا تعداد رخداد است.'],
-      distinctive: ['Nouns and Adjectives, each poet used the Most / Least compared to the other nine.', 'اسم‌ها و صفت‌هایی که هر شاعر در مقایسه با نه شاعر دیگر بیشتر یا کمتر به کار برده است.'],
+      distinctive: ['Teal bars show more frequent use of nouns and adjectives, gold bars show less frequent use, compared with the other nine poets. Longer bars show larger differences.', 'میله‌های سبزآبی نشان‌دهندهٔ کاربرد بیشتر اسم‌ها و صفت‌ها و میله‌های طلایی نشان‌دهندهٔ کاربرد کمتر در مقایسه با نه شاعر دیگرند. میله‌های بلندتر تفاوت بیشتری را نشان می‌دهند.'],
       similarity: ['Epic and lyrical vocabulary contrasts battle and kingship with love, longing and beauty. Reason and mysticism contrast intellectual inquiry with spiritual and Sufi language.', 'واژگان حماسی و غنایی، نبرد و پادشاهی را در برابر عشق، اشتیاق و زیبایی قرار می‌دهند. خرد و عرفان، جست‌وجوی عقلانی را در برابر زبان معنوی و صوفیانه قرار می‌دهند.']
     };
-    function selectSimilarityPoet(slug) {
-      similaritySelection = slug;
-      similarityPoet.value = scopeName(scopes.find(scope => slugOf(scope) === slug));
+    function updatePoetOverflow() {
+      const vertical = poetControl.parentElement === showcaseSidebar;
+      const offset = vertical ? poetList.scrollTop : Math.abs(poetList.scrollLeft);
+      const maximum = vertical ? poetList.scrollHeight - poetList.clientHeight : poetList.scrollWidth - poetList.clientWidth;
+      poetList.toggleAttribute('data-more-start', !poetControl.hidden && offset > 1);
+      poetList.toggleAttribute('data-more-end', !poetControl.hidden && offset < maximum - 1);
+    }
+    function scrollSelectedPoet() {
+      if (poetControl.hidden) return;
+      poetList.querySelector('[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      updatePoetOverflow();
+    }
+    function updatePoetList(scroll = false) {
+      for (const button of poetList.querySelectorAll('button[data-slug]')) {
+        button.textContent = scopeName(scopes.find(scope => slugOf(scope) === button.dataset.slug));
+        const selected = button.dataset.slug === selectedPoet;
+        button.setAttribute('aria-pressed', String(selected));
+        button.title = selected ? tr('Select again to view all poets', 'برای مشاهدهٔ همه دوباره انتخاب کنید') : button.textContent;
+      }
+      if (scroll) scrollSelectedPoet();
+      updatePoetOverflow();
+    }
+    function syncSimilaritySelection(slug) {
+      selectedPoet = slug;
+      updatePoetList(true);
+      updateShowcase(slug);
       const params = new URLSearchParams(location.search);
       params.set('poet', slug);
       history.replaceState(null, '', `?${params}`);
-      status.textContent = tr(`${similarityPoet.value} selected.`, `${similarityPoet.value} انتخاب شد.`);
+      const name = scopeName(scopes.find(scope => slugOf(scope) === slug));
+      status.textContent = tr(`${name} selected.`, `${name} انتخاب شد.`);
+    }
+    function selectPoet(slug) {
+      selectedPoet = selectedPoet === slug ? 'all' : slug;
+      updatePoetList(true);
+      clearTimeout(selectionTimer);
+      chartReveal?.cancel();
+      quoteReveal?.cancel();
+      const applySelection = () => {
+        selectionTimer = null;
+        if (analysisView === 'similarity') {
+          const selection = GanjoorVocabulary.selectSimilarity(selectedPoet);
+          if (selection !== undefined) {
+            syncSimilaritySelection(selection);
+            delete workspace.dataset.selectionTransition;
+            return;
+          }
+        }
+        updateGraph(true);
+      };
+      if (reducedMotion.matches) applySelection();
+      else {
+        workspace.dataset.selectionTransition = 'out';
+        selectionTimer = setTimeout(applySelection, 170);
+      }
     }
     async function updateComparison(scope, version) {
       const similarityVisible = analysisView === 'similarity';
@@ -391,16 +594,11 @@
         const language = pageLanguage;
         const [data] = await Promise.all([GanjoorVocabulary.load(), language === 'en' ? GanjoorCloud.ready('en') : document.fonts.load('600 18px Vazirmatn')]);
         if (version !== selectionVersion) return;
-        GanjoorVocabulary.render(panel, data, analysisView, similarityVisible ? similaritySelection : slugOf(scope), slug => {
-          if (similarityVisible) {
-            selectSimilarityPoet(slug);
-            return;
-          }
-          poet.value = slug;
-          updateGraph();
-        }, language);
+        const selection = GanjoorVocabulary.render(panel, data, analysisView, similarityVisible ? selectedPoet : slugOf(scope), selectPoet, language);
+        if (similarityVisible && selection !== selectedPoet) syncSimilaritySelection(selection);
         panel.scrollTop = 0;
         status.textContent = tr(`${scopeName(scope)} comparison ready.`, `مقایسهٔ ${scopeName(scope)} آماده است.`);
+        revealChart(panel, version);
       } catch (failure) {
         if (version !== selectionVersion) return;
         error.textContent = tr('Poet comparison data could not be loaded. Please reload the page and try again.', 'داده‌های مقایسهٔ شاعران بارگیری نشد. صفحه را دوباره بارگیری کنید.');
@@ -409,26 +607,28 @@
         if (version === selectionVersion) panel.setAttribute('aria-busy', 'false');
       }
     }
-    function updateGraph() {
+    function updateGraph(animate = false) {
+      clearTimeout(selectionTimer);
+      selectionTimer = null;
+      chartReveal?.cancel();
       const similarityVisible = analysisView === 'similarity';
-      const selectedSlug = similarityVisible ? 'all' : poet.value;
+      const selectedSlug = similarityVisible ? 'all' : selectedPoet;
       currentScope = scopes.find(scope => slugOf(scope) === selectedSlug);
       if (!currentScope) return;
       const version = ++selectionVersion;
+      revealVersion = animate ? version : null;
       const wordsVisible = analysisView === 'words';
       const comparisonVisible = comparisonModes.includes(analysisView);
       document.getElementById('chart-title').textContent = tr(...analysisTitles[analysisView]);
-      document.getElementById('chart-description').textContent = analysisView === 'distinctive' && selectedSlug === 'all'
-        ? tr('Teal bars show more frequent use of nouns and adjectives, gold bars show less frequent use, compared with the other nine poets. Longer bars show larger differences.', 'میله‌های سبزآبی نشان‌دهندهٔ کاربرد بیشتر اسم‌ها و صفت‌ها و میله‌های طلایی نشان‌دهندهٔ کاربرد کمتر در مقایسه با نه شاعر دیگرند. میله‌های بلندتر تفاوت بیشتری را نشان می‌دهند.')
-        : tr(...analysisDescriptions[analysisView]);
+      document.getElementById('chart-description').textContent = tr(...analysisDescriptions[analysisView]);
       letterPanel.hidden = analysisView !== 'letters';
       wordPanel.hidden = !wordsVisible;
       distinctivePanel.hidden = analysisView !== 'distinctive';
       similarityPanel.hidden = analysisView !== 'similarity';
       metricToggle.hidden = analysisView !== 'letters';
-      document.getElementById('poet-control').hidden = similarityVisible;
-      document.getElementById('poet-all-control').hidden = !similarityVisible;
-      if (similarityVisible) similarityPoet.value = scopeName(scopes.find(scope => slugOf(scope) === similaritySelection));
+      layoutShowcase();
+      updatePoetList(true);
+      updateShowcase(selectedPoet);
       for (const [tab, view] of analysisTabs) {
         const active = view === analysisView;
         tab.setAttribute('aria-selected', String(active));
@@ -436,9 +636,10 @@
       }
       slidingToggles.forEach(positionIndicator);
       error.hidden = true;
-      const params = new URLSearchParams({ poet: similarityVisible ? similaritySelection : selectedSlug, metric, analysis: analysisView, lang: pageLanguage });
+      const params = new URLSearchParams({ poet: selectedPoet, metric, analysis: analysisView, lang: pageLanguage });
       if (new URLSearchParams(location.search).has('theme')) params.set('theme', document.documentElement.dataset.theme);
       history.replaceState(null, '', `?${params}`);
+      delete workspace.dataset.selectionTransition;
       if (wordsVisible) {
         status.textContent = tr(`Loading words for ${scopeName(currentScope)}…`, `در حال بارگیری واژه‌های ${scopeName(currentScope)}…`);
         updateCloud(currentScope, version);
@@ -450,7 +651,7 @@
         return;
       }
       const name = scopeName(currentScope);
-      const slug = encodeURIComponent(poet.value);
+      const slug = encodeURIComponent(selectedPoet);
       const suffix = metric === 'absolute' ? '-absolute' : '';
       const url = `graphs/${slug}${suffix}.svg?theme=${document.documentElement.dataset.theme}&lang=${pageLanguage}`;
       frame.hidden = false;
@@ -473,17 +674,32 @@
       layoutGraph();
       status.textContent = tr(`Letter precedence ready for ${scopeName(scope)}.`, `توالی حروف ${scopeName(scope)} آماده است.`);
       if (!scope.letter_pair_count) status.textContent += tr(' · No adjacent letter pairs in this selection.', ' · جفت‌حرف مجاوری در این انتخاب وجود ندارد.');
+      revealChart(letterPanel, selectionVersion);
     });
-    poet.addEventListener('change', updateGraph);
+    poetList.addEventListener('click', event => {
+      const button = event.target.closest('button[data-slug]');
+      if (button) selectPoet(button.dataset.slug);
+    });
+    poetList.addEventListener('scroll', updatePoetOverflow, {passive: true});
+    poetList.addEventListener('transitionend', event => {
+      if (event.propertyName !== 'font-size') return;
+      if (event.target.getAttribute('aria-pressed') === 'true') scrollSelectedPoet();
+      else updatePoetOverflow();
+    });
+    new ResizeObserver(updatePoetOverflow).observe(poetList);
+    poetList.addEventListener('wheel', event => {
+      if (poetControl.parentElement !== chartControls || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? poetList.clientWidth : 1;
+      const before = poetList.scrollLeft;
+      poetList.scrollLeft += direction * event.deltaY * unit;
+      if (poetList.scrollLeft !== before) event.preventDefault();
+    }, {passive: false});
     languageToggle.addEventListener('click', () => {
       pageLanguage = pageLanguage === 'fa' ? 'en' : 'fa';
       GanjoorLocale.applyPage(pageLanguage);
       applyTheme(document.documentElement.dataset.theme);
-      for (const option of poet.options) {
-        const scope = scopes.find(scope => slugOf(scope) === option.value);
-        if (scope) option.textContent = scopeName(scope);
-        else if (!scopes.length) option.textContent = tr('Loading poets…', 'در حال بارگیری شاعران…');
-      }
+      if (!scopes.length) poetList.textContent = error.hidden ? tr('Loading poets…', 'در حال بارگیری شاعران…') : tr('Poets unavailable', 'شاعران در دسترس نیستند');
       updateLanguageButton();
       updateGraph();
     });
@@ -518,14 +734,19 @@
         if ((analysisView === 'distinctive' && distinctiveTab.hidden) || (analysisView === 'similarity' && similarityTab.hidden)) analysisView = 'words';
         if (!scopes.length) throw new Error('No prepared poets');
         const params = new URLSearchParams(location.search);
-        poet.replaceChildren(...scopes.map(scope => new Option(scopeName(scope), slugOf(scope))));
-        poet.value = analysisView !== 'similarity' && scopes.some(scope => slugOf(scope) === params.get('poet')) ? params.get('poet') : slugOf(scopes[0]);
-        if (analysisView === 'similarity' && scopes.some(scope => slugOf(scope) === params.get('poet'))) similaritySelection = params.get('poet');
-        poet.disabled = false;
+        poetList.replaceChildren(...scopes.filter(scope => slugOf(scope) !== 'all').map(scope => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.slug = slugOf(scope);
+          button.textContent = scopeName(scope);
+          button.setAttribute('aria-pressed', 'false');
+          return button;
+        }));
+        selectedPoet = scopes.some(scope => slugOf(scope) === params.get('poet')) ? params.get('poet') : slugOf(scopes[0]);
         for (const button of metricToggle.querySelectorAll('button')) button.disabled = false;
         updateGraph();
       } catch (failure) {
-        poet.replaceChildren(new Option(tr('Poets unavailable', 'شاعران در دسترس نیستند'), ''));
+        poetList.textContent = tr('Poets unavailable', 'شاعران در دسترس نیستند');
         error.textContent = tr('The poet list could not be loaded. Please reload the page and try again.', 'فهرست شاعران بارگیری نشد. صفحه را دوباره بارگیری کنید.');
         error.hidden = false;
       }

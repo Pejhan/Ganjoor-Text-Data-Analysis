@@ -118,6 +118,7 @@ const GanjoorVocabulary = (() => {
     return element;
   };
   let mapObserver;
+  let mapSelection;
   function similarity(panel, data, slug, onSelect, language) {
     const fa = language === 'fa';
     const axisNames = {'Epic': 'حماسی', 'Lyrical': 'غنایی', 'Reason & inquiry': 'خرد و پژوهش', 'Mysticism': 'عرفان'};
@@ -126,17 +127,18 @@ const GanjoorVocabulary = (() => {
     const plot = node('div', 'similarity-plot');
     const svg = svgNode('svg', {role: 'group', 'aria-label': fa ? 'نقشهٔ موضوعی واژگان شاعران' : 'Poet thematic vocabulary map', lang: language, direction: 'ltr'});
     const scored = scores.map(([x, y]) => x.score !== null && y.score !== null);
-    let selection = data.poets.some((profile, index) => profile.slug === slug && scored[index]) ? slug : 'all';
-    if (selection !== slug) onSelect(selection);
-    function selectPoint(slug) {
-      selection = selection === slug ? 'all' : slug;
+    const normalizeSelection = slug => data.poets.some((profile, index) => profile.slug === slug && scored[index]) ? slug : 'all';
+    let selection = normalizeSelection(slug);
+    mapSelection = slug => {
+      if (!svg.isConnected) return;
+      selection = normalizeSelection(slug);
       for (const point of svg.querySelectorAll('.similarity-point')) {
         const active = point.dataset.slug === selection;
         point.classList.toggle('selected', active);
         point.setAttribute('aria-pressed', String(active));
       }
-      onSelect(selection);
-    }
+      return selection;
+    };
     let previousWidth = 0, previousHeight = 0;
     function drawMap() {
       const width = plot.clientWidth, height = plot.clientHeight;
@@ -208,8 +210,8 @@ const GanjoorVocabulary = (() => {
         const text = svgNode('text', {x: labelX, y: labelY, 'dominant-baseline': 'central'});
         text.textContent = name;
         group.append(svgNode('line', {x1: x, y1: y, x2: targetX, y2: targetY}), svgNode('circle', {cx: x, cy: y, r: compact ? 5 : 6}), text);
-        group.addEventListener('click', () => selectPoint(profile.slug));
-        group.addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); selectPoint(profile.slug); } });
+        group.addEventListener('click', () => onSelect(profile.slug));
+        group.addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); onSelect(profile.slug); } });
         svg.append(group);
       });
     }
@@ -220,12 +222,14 @@ const GanjoorVocabulary = (() => {
     drawMap();
     mapObserver = new ResizeObserver(drawMap);
     mapObserver.observe(plot);
+    return selection;
   }
-  return {load, render(panel, data, mode, slug, onSelect, language = 'en') {
+  return {load, selectSimilarity(slug) { return mapSelection?.(slug); }, render(panel, data, mode, slug, onSelect, language = 'en') {
     const selected = mode === 'distinctive' ? data.poets.find(profile => profile.slug === slug) : null;
     mapObserver?.disconnect();
+    mapSelection = null;
     panel.replaceChildren();
     if (mode === 'distinctive') distinctive(panel, data, selected, onSelect, language);
-    else similarity(panel, data, slug, onSelect, language);
+    else return similarity(panel, data, slug, onSelect, language);
   }};
 })();

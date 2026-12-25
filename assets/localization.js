@@ -21,7 +21,6 @@ const GanjoorLocale = (() => {
     'a[href="https://sepehr071.github.io/ganjoor-pwa/"] > span': ['Ganjoor PWA (Beit)', 'وب‌اپلیکیشن گنجور (بیت)'],
     '.credits-by': ['By', 'اثر'],
     'a[href="https://www.linkedin.com/in/sepehr-radmard"] > span': ['Sepehr Radmard', 'سپهر رادمرد'],
-    '.control-name': ['Poet', 'شاعر'],
     '[data-metric="relative"]': ['Relative', 'نسبی'],
     '[data-metric="absolute"]': ['Absolute', 'مطلق'],
   };
@@ -32,6 +31,7 @@ const GanjoorLocale = (() => {
     '#distinctive-tab': ['Distinctive vocabulary', 'واژگان متمایز'],
     '#similarity-tab': ['Poet similarity', 'شباهت شاعران'],
     '#metric': ['Relation measure', 'معیار رابطه'],
+    '#poet-list': ['Poets. Select again to view all poets.', 'شاعران. برای مشاهدهٔ همه، شاعر انتخاب‌شده را دوباره انتخاب کنید.'],
     '#credits-close': ['Close credits', 'بستن سپاسگزاری'],
     '.workspace': ['Selected corpus analysis', 'تحلیل پیکرهٔ انتخاب‌شده']
   };

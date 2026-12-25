@@ -13,7 +13,7 @@ from poet_vocabulary import RESULT_FILENAME
 
 PROJECT_DIR = Path(__file__).resolve().parent
 CLOUD_ASSETS = ("Estedad-Variable.woff2", "Estedad-OFL.txt", "Mikhak-Variable.woff2", "Mikhak-OFL.txt", "MarkaziText-Variable.ttf", "MarkaziText-OFL.txt")
-SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg", "poet-vocabulary.js", "poet-vocabulary.css", "showcase_couplet.json")
+SITE_ASSETS = (*FONT_FILES, *CLOUD_ASSETS, "OFL.txt", "Sora-OFL.txt", "Ubuntu-UFL.txt", "theme.css", "localization.js", "word-cloud.js", "word-translations.en.json", "pejhan-favicon.svg", "github-favicon.svg", "linkedin-favicon.ico", "beit-favicon.png", "poet-vocabulary.js", "poet-vocabulary.css", "showcase_couplet.json")
 
 
 def featured_catalog(catalog: dict) -> dict:
@@ -58,8 +58,16 @@ def build_site(results_dir: Path = DEFAULT_RESULTS_DIR, output_dir: Path = PROJE
                                 and all(comparison["stopwords"] == analysis["word_cloud"]["stopwords"] for analysis in analyses.values()))
         similarity_available = comparison_available and "thematic" in comparison
     translations = json.loads((PROJECT_DIR / "assets/word-translations.en.json").read_text(encoding="utf-8"))
-    missing = {word for analysis in analyses.values() for word, _ in analysis["word_cloud"]["top_words"][:180]
-               if not isinstance(translations.get(word), str) or not translations[word].strip()}
+    displayed_words = {word for analysis in analyses.values() for word, _ in analysis["word_cloud"]["top_words"][:180]}
+    if comparison_available:
+        for profile in comparison["poets"]:
+            for rows in profile["distinctive"].values():
+                for row in rows[:5]:
+                    displayed_words.add(row["word"])
+                    displayed_words.update(form for form, _ in row.get("forms", []))
+    if similarity_available:
+        displayed_words.update(word for axis in comparison["thematic"]["axes"] for pole in axis.values() for word in pole["words"])
+    missing = {word for word in displayed_words if not isinstance(translations.get(word), str) or not translations[word].strip()}
     if missing:
         raise ValueError(f"Missing English word translations: {', '.join(sorted(missing))}")
     assets = [PROJECT_DIR / "assets" / name for name in SITE_ASSETS]

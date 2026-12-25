@@ -1,6 +1,5 @@
 /* Two exploratory views of the prepared ten-poet comparisons. */
 const GanjoorVocabulary = (() => {
-  const number = new Intl.NumberFormat('en');
   let loading;
   const load = () => loading ||= fetch('data/poet-vocabulary.json').then(response => {
     if (!response.ok) throw new Error('Comparison data unavailable');
@@ -12,48 +11,72 @@ const GanjoorVocabulary = (() => {
     if (text !== undefined) element.textContent = text;
     return element;
   };
-  const word = text => {
-    const element = node('span', 'comparison-word', text);
-    element.lang = 'fa';
-    element.dir = 'rtl';
+  const gloss = (text, language) => language === 'en' ? GanjoorCloud.translate(text) : text;
+  const word = (text, language) => {
+    const element = node('span', 'comparison-word', gloss(text, language).split(' / ')[0]);
+    element.dataset.sourceWord = text;
+    element.lang = language;
+    element.dir = language === 'fa' ? 'rtl' : 'ltr';
     return element;
   };
-  const ratio = value => `${value.toFixed(value < 0.1 ? 3 : value < 10 ? 2 : 1)}×`;
-  const rate = value => value.toLocaleString('en', {maximumFractionDigits: 2});
-  function poetButton(profile, onSelect) {
-    const button = node('button', 'comparison-poet', profile.name);
-    button.type = 'button';
-    button.addEventListener('click', () => onSelect(profile.slug));
-    return button;
-  }
-  function card(profile, onSelect, entries, value, tooltip) {
+  function card(profile, onSelect, tooltip, limit, language) {
     const element = node('article', 'comparison-card');
+    element.addEventListener('click', () => onSelect(profile.slug));
     const heading = node('h3');
-    heading.append(poetButton(profile, onSelect));
+    const name = GanjoorLocale.poetName(profile.slug, profile.name, language);
+    const button = node('button', 'comparison-poet', name);
+    button.type = 'button';
+    button.setAttribute('aria-label', language === 'fa' ? `مشاهدهٔ واژگان متمایز ${name}` : `View distinctive vocabulary for ${name}`);
+    heading.append(button);
     element.append(heading);
-    if (!entries.length) element.append(node('p', 'comparison-empty', 'No sufficiently supported distinctive words.'));
-    for (const entry of entries) {
-      const row = node('div', 'comparison-mini-row');
-      row.title = tooltip(entry);
-      row.append(word(entry.word), node('span', 'comparison-mini-value', value(entry)));
-      element.append(row);
+    const most = rankedWords(profile.distinctive.over);
+    const least = rankedWords(profile.distinctive.under);
+    if (!most.length && !least.length) {
+      element.append(node('p', 'comparison-empty', language === 'fa' ? 'واژهٔ متمایز با شواهد کافی وجود ندارد.' : 'No sufficiently supported distinctive words.'));
+      return element;
     }
+    const words = node('div', 'comparison-mini-words');
+    for (const [entries, className, label] of [[most, 'comparison-most', language === 'fa' ? 'پرکاربردتر' : 'Most used'], [least, 'comparison-least', language === 'fa' ? 'کم‌کاربردتر' : 'Least used']]) {
+      const list = node('ul', `comparison-mini-list ${className}`);
+      list.setAttribute('aria-label', label);
+      for (const entry of entries) {
+        const item = node('li', 'comparison-mini-word');
+        item.title = tooltip(entry);
+        item.style.setProperty('--word-bar-width', `${100 * Math.abs(entry.log_ratio) / limit}%`);
+        item.append(word(entry.word, language));
+        list.append(item);
+      }
+      words.append(list);
+    }
+    element.append(words);
     return element;
   }
   function rankedWords(entries) {
     return entries.slice(0, 5).sort((a, b) => Math.abs(b.log_ratio) - Math.abs(a.log_ratio));
   }
-  function distinctive(panel, data, selected, onSelect) {
+  function distinctive(panel, data, selected, onSelect, language) {
+    const fa = language === 'fa';
+    const number = new Intl.NumberFormat(language);
+    const rate = value => value.toLocaleString(language, {maximumFractionDigits: 2});
+    const ratio = value => {
+      const digits = value < 0.1 ? 3 : value < 10 ? 2 : 1;
+      return `${value.toLocaleString(language, {minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false})}×`;
+    };
     const tooltip = row => {
       const forms = row.forms || [];
       const merged = forms.length > 1 || (forms.length === 1 && forms[0][0] !== row.word);
-      const breakdown = merged ? ` · Forms: ${forms.map(([form, count]) => `${form} (${number.format(count)})`).join('، ')}` : '';
-      return `${number.format(row.count)} occurrences · ${rate(row.rate)} per 10,000 · others ${rate(row.other_rate)} per 10,000${breakdown}`;
+      const formLabel = form => fa ? form : `${gloss(form, language)} (${form})`;
+      const breakdown = merged ? ` · ${fa ? 'صورت‌ها' : 'Forms'}: ${forms.map(([form, count]) => `${formLabel(form)} (${number.format(count)})`).join(fa ? '، ' : ', ')}` : '';
+      const original = fa ? '' : `${gloss(row.word, language)} (${row.word}) · `;
+      return fa
+        ? `${number.format(row.count)} رخداد · ${rate(row.rate)} در ۱۰٬۰۰۰ · دیگران ${rate(row.other_rate)} در ۱۰٬۰۰۰${breakdown}`
+        : `${original}${number.format(row.count)} occurrences · ${rate(row.rate)} per 10,000 · others ${rate(row.other_rate)} per 10,000${breakdown}`;
     };
     if (!selected) {
       const grid = node('div', 'comparison-grid');
+      const limit = Math.max(1, ...data.poets.flatMap(profile => [...rankedWords(profile.distinctive.over), ...rankedWords(profile.distinctive.under)].map(row => Math.abs(row.log_ratio))));
       for (const profile of data.poets) {
-        grid.append(card(profile, onSelect, rankedWords(profile.distinctive.over), row => ratio(2 ** row.log_ratio), tooltip));
+        grid.append(card(profile, onSelect, tooltip, limit, language));
       }
       panel.append(grid);
       return;
@@ -64,8 +87,8 @@ const GanjoorVocabulary = (() => {
     const limit = Math.max(1, ...[...over, ...under].map(row => Math.abs(row.log_ratio)));
     const axis = node('div', 'comparison-axis');
     const labels = node('span', 'comparison-axis-labels');
-    labels.append(node('span', '', ratio(2 ** -limit)), node('span', '', '1×'), node('span', '', ratio(2 ** limit)));
-    axis.append(node('span', '', 'Word'), labels, node('span', '', 'Ratio'), node('span', '', 'Per 10k vs others'));
+    labels.append(node('span', '', ratio(2 ** -limit)), node('span', '', fa ? '۱×' : '1×'), node('span', '', ratio(2 ** limit)));
+    axis.append(node('span', '', fa ? 'واژه' : 'Word'), labels, node('span', '', fa ? 'نسبت' : 'Ratio'), node('span', '', fa ? 'در ۱۰هزار / دیگران' : 'Per 10k vs others'));
     chart.append(axis);
     for (const rows of [over, under]) {
       if (rows === under && over.length && under.length) {
@@ -83,7 +106,7 @@ const GanjoorVocabulary = (() => {
         bar.style.width = `${width}%`;
         bar.style.left = `${entry.log_ratio < 0 ? 50 - width : 50}%`;
         track.append(bar);
-        row.append(word(entry.word), track, node('span', 'comparison-value', ratio(2 ** entry.log_ratio)), node('span', 'comparison-value', `${rate(entry.rate)} / ${rate(entry.other_rate)}`));
+        row.append(word(entry.word, language), track, node('span', 'comparison-value', ratio(2 ** entry.log_ratio)), node('span', 'comparison-value', `${rate(entry.rate)} / ${rate(entry.other_rate)}`));
         chart.append(row);
       }
     }
@@ -95,10 +118,13 @@ const GanjoorVocabulary = (() => {
     return element;
   };
   let mapObserver;
-  function similarity(panel, data, slug, onSelect) {
+  function similarity(panel, data, slug, onSelect, language) {
+    const fa = language === 'fa';
+    const axisNames = {'Epic': 'حماسی', 'Lyrical': 'غنایی', 'Reason & inquiry': 'خرد و پژوهش', 'Mysticism': 'عرفان'};
+    const nameOf = profile => GanjoorLocale.poetName(profile.slug, profile.name, language);
     const {axes, scores} = data.thematic;
     const plot = node('div', 'similarity-plot');
-    const svg = svgNode('svg', {role: 'group', 'aria-label': 'Poet thematic vocabulary map'});
+    const svg = svgNode('svg', {role: 'group', 'aria-label': fa ? 'نقشهٔ موضوعی واژگان شاعران' : 'Poet thematic vocabulary map', lang: language, direction: 'ltr'});
     const scored = scores.map(([x, y]) => x.score !== null && y.score !== null);
     let selection = data.poets.some((profile, index) => profile.slug === slug && scored[index]) ? slug : 'all';
     if (selection !== slug) onSelect(selection);
@@ -141,18 +167,21 @@ const GanjoorVocabulary = (() => {
       ];
       for (const [pole, attrs] of axisEnds) {
         const label = svgNode('text', {class: 'similarity-axis', ...attrs});
-        label.textContent = pole.name;
+        label.textContent = fa ? axisNames[pole.name] || pole.name : pole.name;
         const title = svgNode('title');
-        title.textContent = pole.words.join('، ');
+        title.textContent = pole.words.map(text => gloss(text, language)).join(fa ? '، ' : ', ');
         label.append(title);
         svg.append(label);
       }
       const occupied = points.filter(Boolean).map(([x, y]) => ({left: x - 8, right: x + 8, top: y - 8, bottom: y + 8}));
       const collides = box => occupied.some(other => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
+      const measure = document.createElement('canvas').getContext('2d');
+      measure.font = `${fontSize}px ${fa ? 'Vazirmatn' : 'Ubuntu'}`;
       data.poets.forEach((profile, index) => {
         if (!points[index]) return;
         const [x, y] = points[index];
-        const labelWidth = profile.name.length * fontSize * .58 + 8;
+        const name = nameOf(profile);
+        const labelWidth = measure.measureText(name).width + 8;
         const halfHeight = fontSize * .65;
         let box;
         // Move labels away from dense points while preserving the measured scores.
@@ -171,13 +200,13 @@ const GanjoorVocabulary = (() => {
         box ||= {left: Math.min(width - labelWidth - 4, Math.max(left, x + 12)), right: Math.min(width - 4, Math.max(left + labelWidth, x + 12 + labelWidth)), top: Math.min(bottom - 2 * halfHeight, y + 10), bottom: Math.min(bottom, y + 10 + 2 * halfHeight)};
         occupied.push(box);
         const active = profile.slug === selection;
-        const group = svgNode('g', {class: `similarity-point${active ? ' selected' : ''}`, role: 'button', tabindex: '0', 'aria-label': profile.name, 'aria-pressed': String(active), 'data-slug': profile.slug});
+        const group = svgNode('g', {class: `similarity-point${active ? ' selected' : ''}`, role: 'button', tabindex: '0', 'aria-label': name, 'aria-pressed': String(active), 'data-slug': profile.slug});
         const labelX = box.left + 4;
         const labelY = (box.top + box.bottom) / 2;
         const targetX = Math.max(box.left, Math.min(box.right, x));
         const targetY = Math.max(box.top, Math.min(box.bottom, y));
         const text = svgNode('text', {x: labelX, y: labelY, 'dominant-baseline': 'central'});
-        text.textContent = profile.name;
+        text.textContent = name;
         group.append(svgNode('line', {x1: x, y1: y, x2: targetX, y2: targetY}), svgNode('circle', {cx: x, cy: y, r: compact ? 5 : 6}), text);
         group.addEventListener('click', () => selectPoint(profile.slug));
         group.addEventListener('keydown', event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); selectPoint(profile.slug); } });
@@ -186,17 +215,17 @@ const GanjoorVocabulary = (() => {
     }
     plot.append(svg);
     panel.append(plot);
-    const unscored = data.poets.filter((_, index) => !scored[index]).map(profile => profile.name);
-    if (unscored.length) panel.append(node('p', 'comparison-description', `Insufficient matching vocabulary for ${unscored.join(', ')}.`));
+    const unscored = data.poets.filter((_, index) => !scored[index]).map(nameOf);
+    if (unscored.length) panel.append(node('p', 'comparison-description', fa ? `واژگان مشترک برای ${unscored.join('، ')} کافی نیست.` : `Insufficient matching vocabulary for ${unscored.join(', ')}.`));
     drawMap();
     mapObserver = new ResizeObserver(drawMap);
     mapObserver.observe(plot);
   }
-  return {load, render(panel, data, mode, slug, onSelect) {
+  return {load, render(panel, data, mode, slug, onSelect, language = 'en') {
     const selected = mode === 'distinctive' ? data.poets.find(profile => profile.slug === slug) : null;
     mapObserver?.disconnect();
     panel.replaceChildren();
-    if (mode === 'distinctive') distinctive(panel, data, selected, onSelect);
-    else similarity(panel, data, slug, onSelect);
+    if (mode === 'distinctive') distinctive(panel, data, selected, onSelect, language);
+    else similarity(panel, data, slug, onSelect, language);
   }};
 })();

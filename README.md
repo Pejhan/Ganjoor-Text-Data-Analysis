@@ -49,4 +49,4 @@ Enable GitHub Pages with GitHub Actions, then push to `main` or run the publish 
 - Fonts: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) by Saber Rastikerdar ([license](assets/OFL.txt)), [Sora](assets/Sora-OFL.txt), and [Ubuntu](assets/Ubuntu-UFL.txt).
 - Cloud fonts: [Estedad](https://github.com/aminabedi68/Estedad), [Mikhak](https://github.com/aminabedi68/Mikhak), and [Markazi Text](https://github.com/BornaIz/markazitext); OFL licenses are bundled in `assets/`.
 - Page and blog link icon: the original [pejhan.ir favicon](https://pejhan.ir/assets/favicon.svg).
-- Visual inspiration: [Joshua Feldman](https://www.linkedin.com/feed/update/urn:li:activity:7530998911512092672/) and [Sepehr Radmard](https://www.linkedin.com/feed/update/urn:li:activity:7530545059151101952/).
+- Visual inspiration: [Joshua Feldman](https://www.linkedin.com/feed/update/urn:li:activity:7530998911512092672/) and [Ganjoor PWA (Beit)](https://sepehr071.github.io/ganjoor-pwa/) by [Sepehr Radmard](https://www.linkedin.com/in/sepehr-radmard).

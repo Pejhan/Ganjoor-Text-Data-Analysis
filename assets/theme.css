@@ -22,8 +22,10 @@
   --accent-hover: color-mix(in srgb, var(--accent) 82%, var(--ink));
   --radius-soft: 0.55rem;
   --radius-pill: 999px;
-  --heading-font: "Sora", ui-sans-serif, system-ui, sans-serif;
-  --body-font: "Ubuntu", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --latin-heading-font: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --latin-body-font: "Ubuntu", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --heading-font: var(--latin-heading-font);
+  --body-font: var(--latin-body-font);
   --persian-font: "Vazirmatn", sans-serif;
   color-scheme: light;
 }

@@ -109,8 +109,8 @@
     svg.setAttribute('role', 'img');
     svg.setAttribute('lang', language);
     svg.setAttribute('aria-label', language === 'en'
-      ? 'English meanings of the most frequent Persian words. Sizes and counts refer to the Persian originals. Exact frequencies are available through Word data.'
-      : 'Most frequent Persian words. Exact frequencies are available through Word data.');
+      ? 'English meanings of the most frequent Persian words. Sizes and counts refer to the Persian originals. Exact frequencies are available in word tooltips.'
+      : 'پرتکرارترین واژه‌های فارسی. فراوانی دقیق هر واژه در راهنمای آن آمده است.');
     const previous = drawings.get(container);
     if (previous?.classList.contains('cloud-rendering')) previous.remove();
     drawings.set(container, svg);
@@ -169,7 +169,7 @@
       text.setAttribute('data-count', count);
       text.setAttribute('data-source-word', word);
       const title = document.createElementNS(namespace, 'title');
-      title.textContent = language === 'en' ? `${gloss} (${word}): ${count.toLocaleString('en')}` : `${word}: ${count.toLocaleString('en')}`;
+      title.textContent = language === 'en' ? `${gloss} (${word}): ${count.toLocaleString('en')}` : `${word}: ${count.toLocaleString('fa')}`;
       text.append(document.createTextNode(label), title);
       svg.append(text);
       const largest = Math.min(width, height) * 0.26;

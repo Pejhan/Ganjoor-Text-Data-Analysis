@@ -32,6 +32,8 @@ const GanjoorLocale = (() => {
     '#similarity-tab': ['Poet similarity', 'شباهت شاعران'],
     '#metric': ['Relation measure', 'معیار رابطه'],
     '#poet-list': ['Poets. Select again to view all poets.', 'شاعران. برای مشاهدهٔ همه، شاعر انتخاب‌شده را دوباره انتخاب کنید.'],
+    '#poet-prev': ['Previous poets', 'شاعران قبلی'],
+    '#poet-next': ['More poets', 'شاعران بیشتر'],
     '#credits-close': ['Close credits', 'بستن سپاسگزاری'],
     '.workspace': ['Selected corpus analysis', 'تحلیل پیکرهٔ انتخاب‌شده']
   };
